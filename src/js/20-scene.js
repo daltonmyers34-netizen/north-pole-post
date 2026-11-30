@@ -49,7 +49,7 @@ const Scene = (() => {
   const cv = $('#sky'), ctx = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1, bg = null, fg = null, aur = null, actx = null, strips = [];
   let flakes = [], twinkles = [], shooting = [], smoke = [], poofs = [];
-  let sleigh = null, nextSleigh = 14, time = 0, last = 0, running = false, frameN = 0;
+  let sleigh = null, sleighQ = [], nextSleigh = 14, time = 0, last = 0, running = false, frameN = 0;
   let fgShift = 0, fgTarget = 0, dim = 0, dimTarget = 0, lightsOn = true, pointer = { x: -999, y: -999, t: 0 };
   let G = {}; // geometry of tappable things
   let hidden = []; // hidden elves
@@ -232,7 +232,11 @@ const Scene = (() => {
     // shooting stars
     for (let i = shooting.length - 1; i >= 0; i--) { const sh = shooting[i]; sh.t += dt; if (sh.t < 0) continue; const p = sh.t / sh.d; if (p >= 1) { shooting.splice(i, 1); continue; } const x = sh.x + sh.vx * sh.t, y = sh.y + sh.vy * sh.t; const g = c.createLinearGradient(x, y, x - sh.vx * 0.18, y - sh.vy * 0.18); g.addColorStop(0, `rgba(255,248,220,${1 - p})`); g.addColorStop(1, 'rgba(255,248,220,0)'); c.strokeStyle = g; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x - sh.vx * 0.18, y - sh.vy * 0.18); c.stroke(); }
     // sleigh across the moon
-    if (sleigh) { sleigh.t += dt; const p = sleigh.t / sleigh.d; if (p >= 1) sleigh = null; else { const x = lerp(-120, W + 140, p), y = G.moon.y + Math.sin(p * Math.PI) * -26 * G.s + (sleigh.y0 || 0); drawSleigh(c, x, y, 1.15 * G.s); if (frameN % 3 === 0) FX.dust(x - 10, y + 4); } }
+    if (sleigh) {
+      sleigh.t += dt; const p = sleigh.t / sleigh.d;
+      if (p >= 1) { sleigh = sleighQ.shift() || null; if (sleigh) sleigh.t = 0; }
+      else { const x = lerp(-120, W + 140, p), y = G.moon.y + Math.sin(p * Math.PI) * -26 * G.s + (sleigh.y0 || 0); drawSleigh(c, x, y, (sleigh.scale || 1.15) * G.s); if (frameN % 3 === 0) FX.dust(x - 10, y + 4); }
+    }
     // foreground slides down on inner views
     const off = fgShift * (H - G.roofTop[1] + 30);
     c.drawImage(fg, 0, off, W, H);
@@ -324,7 +328,17 @@ const Scene = (() => {
     showElf(id) { const e = hidden.find((h) => h.id === id); if (e && !e.found) { e.target = 1; setTimeout(() => { if (!e.found) e.target = 0; }, 5200); } },
     elfIds() { return hidden.map((h) => h.id); },
     markFound(ids) { hidden.forEach((h) => { if (ids.includes(h.id)) h.found = true; }); },
-    flySleigh() { if (!sleigh) sleigh = { t: 0, d: 6 }; },
+    flySleigh(opts = {}) {
+      const job = { t: 0, d: opts.d || 6, y0: opts.y0 || 0, scale: opts.scale || 1.15 };
+      if (!sleigh) sleigh = job; else sleighQ.push(job);
+      if (sleighQ.length > 4) sleighQ.splice(0, sleighQ.length - 4);
+    },
+    parade() {
+      this.flySleigh({ d: 4.5, y0: -8, scale: 1.35 });
+      this.flySleigh({ d: 5.4, y0: 78, scale: 1.05 });
+      this.flySleigh({ d: 6.2, y0: 150, scale: 0.9 });
+      this.shoot(5);
+    },
     shoot(n = 3) { for (let i = 0; i < n; i++) shooting.push({ x: Math.random() * W * 0.7, y: Math.random() * H * 0.3, vx: 420 + Math.random() * 200, vy: 150 + Math.random() * 80, t: -i * 0.25, d: 0.9 }); },
     get size() { return { W, H }; },
   };

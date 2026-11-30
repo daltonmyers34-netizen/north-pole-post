@@ -1,13 +1,31 @@
 const fs = require('fs'), path = require('path');
+const icons = require('./tools/icons');
 const src = path.join(__dirname, 'src');
 const css = fs.readFileSync(path.join(src, 'styles.css'), 'utf8');
 const fonts = fs.readFileSync(path.join(src, 'fonts.json'), 'utf8');
 const js = fs.readdirSync(path.join(src, 'js')).sort().map((f) => fs.readFileSync(path.join(src, 'js', f), 'utf8')).join('\n')
   .replace('/*FONTS*/null', () => fonts);
 if (/<\/script/i.test(js)) throw new Error('script end tag inside JS');
-const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js);
-fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
-fs.writeFileSync(path.join(__dirname, 'dist', 'index.html'), html);
+const siteRaw = process.env.NPP_SITE_URL || '';
+const site = /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?$/i.test(siteRaw) ? siteRaw.replace(/\/$/, '') : '';
+const ogImage = site ? site + '/og.png' : 'og.png';
+const og = [
+  site ? `<meta property="og:url" content="${site}/">` : '',
+  '<meta property="og:title" content="North Pole Post">',
+  '<meta property="og:description" content="Write a letter to Santa and watch his quill write back.">',
+  '<meta property="og:type" content="website">',
+  `<meta property="og:image" content="${ogImage}">`,
+  '<meta name="twitter:card" content="summary_large_image">',
+].filter(Boolean).join('\n');
+const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js).replace('<!--OG-->', () => og);
+const dist = path.join(__dirname, 'dist');
+fs.mkdirSync(dist, { recursive: true });
+fs.writeFileSync(path.join(dist, 'index.html'), html);
+const stat = path.join(src, 'static');
+for (const file of fs.readdirSync(stat)) fs.copyFileSync(path.join(stat, file), path.join(dist, file));
+fs.writeFileSync(path.join(dist, 'icon-192.png'), icons.icon(192));
+fs.writeFileSync(path.join(dist, 'icon-512.png'), icons.icon(512));
+fs.writeFileSync(path.join(dist, 'og.png'), icons.og());
 // syntax check
 try { new Function(js); } catch (e) { console.error('JS SYNTAX ERROR:', e.message); process.exit(1); }
-console.log('built', (html.length / 1024).toFixed(1) + ' KB');
+console.log('built', (html.length / 1024).toFixed(1) + ' KB', site ? 'site ' + site : 'relative assets');

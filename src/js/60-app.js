@@ -33,7 +33,8 @@ Your friend at the top of the world,`,
   ps: 'Tap the sky, the moon and the chimney. And keep an eye out for hiding elves.',
 };
 
-let view = 'home', mode = 'type', photoBlob = null, heroScribe = null, R = null, wireI = 0, elfTimer = 0, aloudState = 'idle';
+let view = 'home', mode = 'type', photoBlob = null, heroScribe = null, R = null, wireI = 0, elfTimer = 0, aloudState = 'idle', writer = 'santa';
+let consentOpen = null, consentPromise = null, consentAnswer = 0, globeShakes = 0, markTaps = 0;
 
 function show(name) {
   if (view === 'reply' && name !== 'reply') stopReply();
@@ -45,8 +46,11 @@ function show(name) {
   window.scrollTo(0, 0);
   const h = el2.querySelector('h2'); if (h && show.used) try { h.focus({ preventScroll: true }); } catch (e) {}
   show.used = true;
-  if (name === 'write') requestAnimationFrame(() => Sketch.resize());
+  if (name === 'write') { requestAnimationFrame(() => Sketch.resize()); rememberLine(); }
   if (name === 'home') { if (heroScribe) heroScribe.relayout(); else initHero(); }
+  const backP = $('#privacy-return'), backT = $('#terms-return');
+  if (backP) backP.hidden = name !== 'privacy' || !consentOpen;
+  if (backT) backT.hidden = name !== 'terms' || !consentOpen;
 }
 
 /* ----- home ----- */
@@ -156,7 +160,55 @@ function blobToThumb(blob, width = 420) {
 const canvasBlob = (c, type = 'image/jpeg', q = 0.9) => new Promise((r) => c.toBlob(r, type, q));
 async function dataUrlBlob(u) { try { const [h, b] = u.split(','), bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: /:(.*?);/.exec(h)[1] }); } catch (e) { return null; } }
 
+function fitImage(blob, maxEdge = 1600) {
+  return new Promise((resolve) => {
+    const img = new Image(), url = URL.createObjectURL(blob);
+    img.onload = () => {
+      const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      c.toBlob((b) => resolve(b || blob), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(blob); };
+    img.src = url;
+  });
+}
+function rememberLine() {
+  const elr = $('#remember'); if (!elr) return;
+  const prev = S.letters.filter((l) => l.reply && !l.welcome).slice(-1)[0];
+  if (!prev) { elr.hidden = true; return; }
+  const wish = (prev.reply.wishes || [])[0];
+  const name = (prev.reply.name || prev.from || '').trim();
+  elr.hidden = false;
+  elr.textContent = name
+    ? `Santa still remembers ${name}${wish ? ', and the wish for ' + wish : ''}.`
+    : `Santa still has your last letter${wish ? ', the one about ' + wish : ''}.`;
+}
+function showConsent() { $('#consent').hidden = false; const inp = $('#consent-answer'); if (inp) inp.focus(); }
+function closeConsent(ok) {
+  $('#consent').hidden = true;
+  const resolve = consentOpen;
+  consentOpen = null;
+  consentPromise = null;
+  if (resolve) resolve(!!ok);
+}
+function ensureConsent() {
+  if (consentOk()) return Promise.resolve(true);
+  if (consentPromise) { showConsent(); return consentPromise; }
+  const q = grownUpQuestion();
+  consentAnswer = q.a;
+  $('#consent-q').textContent = q.q;
+  $('#consent-answer').value = '';
+  $('#consent-check').checked = false;
+  $('#consent-msg').textContent = '';
+  consentPromise = new Promise((resolve) => { consentOpen = resolve; showConsent(); });
+  return consentPromise;
+}
 async function send() {
+  const btn = $('#btn-send');
+  if (btn.disabled) return;
   const ta = $('#letter-text'), text = ta.value.trim(), msg = $('#write-msg');
   const bare = text.replace(/^dear\s+santa\s*(claus)?[,!.:]*/i, '').trim();
   const ok = mode === 'type' ? bare.length >= 3 : mode === 'draw' ? !Sketch.isEmpty() : !!photoBlob;
@@ -164,13 +216,16 @@ async function send() {
     msg.textContent = mode === 'type' ? 'Your letter is empty. Tell Santa something first.' : mode === 'draw' ? 'The page is blank. Write or draw something for Santa first.' : 'Choose a photo of your letter first.';
     const kp = $('#kidpaper'); kp.classList.remove('shake'); void kp.offsetWidth; kp.classList.add('shake'); Sound.poof(); return;
   }
-  const letter = { id: Date.now().toString(36), ts: Date.now(), from: S.name, mode, text: mode === 'type' ? text : '', seed: Math.floor(Math.random() * 1e9), read: true, done: [false, false, false] };
-  $('#btn-send').disabled = true;
+  btn.disabled = true;
+  const agreed = await ensureConsent();
+  if (!agreed) { btn.disabled = false; return; }
+  const letter = { id: Date.now().toString(36), ts: Date.now(), from: S.name, mode, voice: writer, text: mode === 'type' ? text : '', seed: Math.floor(Math.random() * 1e9), read: true, done: [false, false, false] };
   try {
     if (mode === 'type') letter.thumb = typedThumb(text, S.name);
     else if (mode === 'draw') { letter.image = await canvasBlob(Sketch.render(1100, true)); letter.thumb = Sketch.render(420, true).toDataURL('image/jpeg', 0.72); }
-    else { letter.image = photoBlob; letter.thumb = await blobToThumb(photoBlob); }
-  } finally { $('#btn-send').disabled = false; }
+    else { letter.image = await fitImage(photoBlob); letter.thumb = await blobToThumb(letter.image); }
+  } catch (e) { btn.disabled = false; msg.textContent = 'That picture could not be prepared. Try a different one.'; return; }
+  btn.disabled = false;
   ceremony(letter);
 }
 
@@ -178,7 +233,10 @@ async function send() {
 async function ceremony(letter) {
   const env = $('#envelope'), fold = $('#letterfold'), route = $$('#route li'), line = $('#send-line'), title = $('#send-title');
   env.className = 'envelope'; env.style.transform = ''; $('#env-stage').classList.remove('gone'); fold.className = 'letterfold'; $('#env-seal').className = 'seal'; $('#env-stamp').className = 'stamp'; $('#env-postmark').className = 'postmark-ink';
-  route.forEach((li) => { li.className = ''; }); $('#spotted').hidden = true; $('#spotted-chips').textContent = ''; line.textContent = ''; title.textContent = 'Sealing your letter';
+  route.forEach((li) => { li.className = ''; }); $('#spotted').hidden = true; $('#spotted-chips').textContent = ''; line.textContent = '';
+  const kid = (letter.from || '').trim();
+  title.textContent = kid ? `Sealing ${kid}'s letter` : 'Sealing your letter';
+  const sleighEl = $('#flight-sleigh'); if (sleighEl) sleighEl.style.left = '4%';
   $('#fold-img').src = letter.thumb || ''; const d = new Date(letter.ts); $('#pm-date').textContent = MON3[d.getMonth()] + ' ' + d.getDate();
   const ac = $('#env-address'); ac.getContext('2d').clearRect(0, 0, ac.width, ac.height);
   show('send');
@@ -192,7 +250,10 @@ async function ceremony(letter) {
   }).then((r) => { persistReply(letter, r); my.gotRead(r); my.gotText(); return r; });
   const alive = () => R === my && view === 'send';
   const fast = reduceMotion();
-  const step = (i) => route.forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
+  const step = (i) => {
+    route.forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
+    const s = $('#flight-sleigh'); if (s) s.style.left = (4 + i * 23) + '%';
+  };
 
   await sleep(fast ? 50 : 1100); if (!alive()) return;
   fold.classList.add('folding'); Sound.paper();
@@ -215,12 +276,12 @@ async function ceremony(letter) {
   if (!alive()) return;
   $('#env-stamp').classList.add('on'); Sound.pop(); await sleep(fast ? 20 : 380); if (!alive()) return;
   $('#env-postmark').classList.add('on'); Sound.thud(); await sleep(fast ? 20 : 700); if (!alive()) return;
-  title.textContent = 'Off it goes'; step(0);
-  env.style.transform = ''; env.classList.add('fly'); Sound.whoosh(); Sound.bells(4); Scene.shoot(2);
+  title.textContent = kid ? `Off it goes, ${kid}` : 'Off it goes'; step(0);
+  env.style.transform = ''; env.classList.add('fly'); Sound.whoosh(); Sound.bells(4); Scene.shoot(3); Scene.flySleigh({ d: 3.6, y0: 36, scale: 1.25 });
   { const r = env.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, 26, { speed: 240 }); }
   await sleep(fast ? 50 : 1700); if (!alive()) return;
   $('#env-stage').classList.add('gone');
-  step(1); title.textContent = 'Flying north'; line.textContent = 'Your letter is riding the northern lights.';
+  step(1); title.textContent = 'Flying north'; line.textContent = kid ? `${kid}'s letter is riding the northern lights.` : 'Your letter is riding the northern lights.';
   await sleep(fast ? 50 : 1500); if (!alive()) return;
   step(2); title.textContent = 'At the North Pole';
   let wi = 0; line.textContent = WAIT_LINES[0](elf);
@@ -235,10 +296,13 @@ async function ceremony(letter) {
     for (const w of read.wishes) { if (!alive()) return; $('#spotted-chips').append(el('span', { class: 'chip wish', text: w })); Sound.pop(); await sleep(fast ? 10 : 420); }
   } else line.textContent = `Elf ${elf} has read it and is running to Santa.`;
   await sleep(fast ? 50 : 1700); if (!alive()) return;
-  step(3); title.textContent = 'On Santa\'s desk'; line.textContent = 'Santa is dipping his quill in the ink.';
+  step(3); title.textContent = letter.voice === 'elf' ? 'The quill is ready' : 'On Santa\'s desk';
+  line.textContent = letter.voice === 'elf' ? `Elf ${elf.split(' ')[0]} is dipping the quill.` : 'Santa is dipping his quill in the ink.';
+  Scene.flySleigh({ d: 4.2, y0: 10, scale: 1.05 });
   await gotText; clearInterval(waitTimer); if (!alive()) return;
   await sleep(fast ? 50 : 900); if (!alive()) return;
   route.forEach((li) => { li.className = 'done'; });
+  if (sleighEl) sleighEl.style.left = '78%';
   openReply(letter, { live: true, writeP });
 }
 
@@ -265,8 +329,9 @@ function closeReplyDoc(my, reply, polys) {
 const ppsLabel = (i) => 'P.' + 'P.'.repeat(i + 1) + 'S. ';
 function signReplyDoc(my) {
   const { doc, size, w } = my;
+  const elfVoice = my.letter && my.letter.voice === 'elf';
   doc.close(my.body);
-  doc.text({ text: 'Santa Claus', hand: 'sign', size: size * 1.32, gap: size * 0.3, align: 'right', color: INK_RED, widthK: 0.9 });
+  doc.text({ text: elfVoice ? (my.letter.elf || 'Your elf') : 'Santa Claus', hand: 'sign', size: size * (elfVoice ? 0.92 : 1.32), gap: size * 0.3, align: 'right', color: INK_RED, widthK: 0.9 });
   doc.flourish({ w: Math.min(w * 0.6, 250), h: size * 0.22, align: 'right', color: INK_RED });
 }
 function lensWanted() { const v = S.settings.lens; return v ? v === 'on' : window.innerWidth < 820; }
@@ -312,7 +377,7 @@ function replyDone(my) {
   if (R !== my) return;
   const letter = my.letter, reply = letter.reply; if (!reply) return;
   $('#writing-bar').hidden = true; $('#letterfoot').hidden = false;
-  $('#sorted-by').textContent = letter.welcome ? 'Sealed at the North Pole Post Office.' : `Sorted by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed at the North Pole Post Office.`;
+  $('#sorted-by').textContent = letter.welcome ? 'Sealed at the North Pole Post Office.' : letter.voice === 'elf' ? `Written by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed at the North Pole Post Office.` : `Sorted by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed at the North Pole Post Office.`;
   $('#letter-sr').textContent = `${reply.letter} Santa Claus. ${reply.ps ? 'P.S. ' + reply.ps : ''}`;
   const first = my.live || !letter.read;
   setTimeout(() => { $('#reply-seal').classList.add('on'); if (first && !reduceMotion()) { Sound.thud(); const r = $('#reply-seal').getBoundingClientRect(); FX.burst(r.left + 39, r.top + 39, 18, { colors: ['#c5372c', '#f4c463', '#fff'] }); } }, 150);
@@ -323,7 +388,7 @@ function replyDone(my) {
   $('#btn-list').hidden = !!letter.welcome; $('#btn-reply-again').textContent = letter.welcome ? 'Write to Santa' : 'Write back to Santa';
   $('#btn-yours').hidden = !letter.thumb;
   $('#btn-style').textContent = my.hand === 'print' ? 'Switch to fancy writing' : 'Switch to easy-read writing';
-  const why = { not_granted: 'Santa\'s AI helper was not given permission in this view', rate_limited: 'Santa\'s AI helper has reached its usage limit for now', image_rejected: 'the picture could not be read (try a different or smaller photo)', images: 'pictures cannot be read in this view', session_expired: 'you need to sign in to Claude again', refused: 'the helper declined to answer this letter' }[reply.standby] || 'Santa\'s AI helper could not be reached';
+  const why = { not_granted: 'Santa\'s helper is not switched on for this website yet', rate_limited: 'Santa\'s helper has reached its limit for now', image_rejected: 'the picture could not be read (try a different or smaller photo)', images: 'pictures cannot be read right now', session_expired: 'the connection to Santa\'s helper expired', refused: 'the helper declined to answer this letter' }[reply.standby] || 'Santa\'s helper could not be reached';
   $('#standby-note').textContent = `Note for grown-ups: ${why}, so this is a standby letter that does not answer the details. Use Ask Santa again to retry.`;
   $('#standby-note').hidden = !reply.standby; $('#btn-retry').hidden = !reply.standby;
   renderMissions(letter); checkStamps(); syncAsk(letter);
@@ -416,7 +481,20 @@ function initApp() {
   initWrite(); initExtras();
   updateCountdown(); tickWire(); setInterval(tickWire, 5200); setInterval(updateCountdown, 60000);
   updateMailBadge(); updateElfCount(); updateHeadsUp();
-  $('#btn-home').addEventListener('click', () => show('home'));
+  let markTimer = 0;
+  $('#btn-home').addEventListener('click', () => {
+    show('home');
+    markTaps++;
+    clearTimeout(markTimer);
+    markTimer = setTimeout(() => { markTaps = 0; }, 2600);
+    if (markTaps >= 7) {
+      markTaps = 0;
+      Scene.parade();
+      FX.confetti(140);
+      Sound.fanfare();
+      toast('You woke the whole reindeer barn!', 4200);
+    }
+  });
   for (const b of $$('[data-home]')) b.addEventListener('click', () => show('home'));
   $('#cta-write').addEventListener('click', () => { show('write'); Sound.chime(2); });
   $('#mailbox-write').addEventListener('click', () => show('write'));
@@ -440,7 +518,7 @@ function initApp() {
   ['wheel', 'touchmove'].forEach((ev) => window.addEventListener(ev, () => { if (R && R.scribe) R.scribe.userMoved(); }, { passive: true }));
   // taps on the scene itself
   window.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, a, input, textarea, label, select, .santapaper, .kidpaper, .modal, .panel, .missions, .roll, .env-stage, .cert-wrap, .spotted, .writing-bar')) return;
+    if (e.target.closest('button, a, input, textarea, label, select, .santapaper, .kidpaper, .modal, .panel, .missions, .roll, .env-stage, .cert-wrap, .spotted, .writing-bar, .postmark, .legal, .sitefoot, .flight')) return;
     Scene.tap(e.clientX, e.clientY);
   });
   let chimeI = 0;
@@ -449,7 +527,7 @@ function initApp() {
     else if (kind === 'moon') { Sound.bells(7); Sound.hohoho(); }
     else if (kind === 'window') Sound.chime(5);
     else if (kind === 'door') { Sound.thud(); setTimeout(() => Sound.thud(), 180); toast('Knock knock. The elves are busy sorting mail.'); }
-    else if (kind === 'chimney') Sound.poof();
+    else if (kind === 'chimney') { Sound.poof(); if (!store.get('chimneyHeard', false)) { store.set('chimneyHeard', true); toast('The chimney is the fastest way to the North Pole.'); } }
     else if (kind === 'mailbox') { Sound.pop(); openMailbox(); }
     else if (kind === 'snow') Sound.poof();
     else if (kind === 'elf') foundElf(p);
@@ -458,6 +536,64 @@ function initApp() {
   elfTimer = setInterval(() => { if (view !== 'home' || document.hidden || reduceMotion()) return; const left = Scene.elfIds().filter((id) => !S.elves.includes(id)); if (left.length) Scene.showElf(left[Math.floor(Math.random() * left.length)]); }, 11000);
   setTimeout(() => { if (view === 'home' && !reduceMotion()) { const left = Scene.elfIds().filter((id) => !S.elves.includes(id)); if (left.length) Scene.showElf(left[0]); } }, 6000);
   let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (heroScribe && view === 'home') heroScribe.relayout(); if (R && R.scribe && view === 'reply') { const w = $('#scribe').clientWidth; if (w && w !== R.doc.width) { if (R.scribe.done) openReply(R.letter, {}); else R.scribe.relayout(); } } }, 160); });
+  const who = $('#who-picks');
+  if (who) who.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-who]'); if (!b) return;
+    writer = b.dataset.who === 'elf' ? 'elf' : 'santa';
+    $$('#who-picks .seg-btn').forEach((x) => x.setAttribute('aria-checked', x === b));
+    Sound.pop();
+  });
+  const globe = $('#snowglobe');
+  if (globe) globe.addEventListener('click', () => {
+    globe.classList.remove('shake'); void globe.offsetWidth; globe.classList.add('shake');
+    globeShakes++;
+    Sound.bells(4);
+    const r = globe.getBoundingClientRect();
+    FX.burst(r.left + r.width / 2, r.top + r.height * 0.4, 18, { colors: ['#fff', '#eef3ff', '#f4c463', '#6fe8c4'], speed: 120, size: 4 });
+    const lines = ['The snow in here is powdered sugar.', 'A tiny elf is napping behind the cabin.', 'Mrs. Claus hid a cookie under the tree.', 'Shake it again. The reindeer like the storm.'];
+    toast(lines[(globeShakes - 1) % lines.length]);
+    if (globeShakes === 4) { Scene.flySleigh({ d: 4.5, y0: 20, scale: 1.2 }); Sound.hohoho(); }
+  });
+  const clock = $('#countdown');
+  if (clock) {
+    let spins = 0;
+    const spin = () => {
+      spins++;
+      clock.classList.remove('spin'); void clock.offsetWidth; clock.classList.add('spin');
+      Sound.bells(3);
+      if (spins === 3) toast('Secret: the elves keep cocoa inside the clock.');
+      if (spins === 6) { spins = 0; Scene.flySleigh({ d: 4, y0: 16 }); FX.confetti(70); }
+    };
+    clock.addEventListener('click', spin);
+    clock.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spin(); } });
+  }
+  const openLegal = (name) => { if ($('#consent') && consentOpen) $('#consent').hidden = true; history.replaceState(null, '', '#' + name); show(name); };
+  const privacyLink = $('#link-privacy'), termsLink = $('#link-terms');
+  if (privacyLink) privacyLink.addEventListener('click', (e) => { e.preventDefault(); openLegal('privacy'); });
+  if (termsLink) termsLink.addEventListener('click', (e) => { e.preventDefault(); openLegal('terms'); });
+  const grownPrivacy = $('#grown-privacy'), grownTerms = $('#grown-terms');
+  if (grownPrivacy) grownPrivacy.addEventListener('click', (e) => { e.preventDefault(); openLegal('privacy'); });
+  if (grownTerms) grownTerms.addEventListener('click', (e) => { e.preventDefault(); openLegal('terms'); });
+  const crp = $('#consent-read-privacy'), crt = $('#consent-read-terms');
+  if (crp) crp.addEventListener('click', () => openLegal('privacy'));
+  if (crt) crt.addEventListener('click', () => openLegal('terms'));
+  const backToConsent = () => { history.replaceState(null, '', location.pathname + location.search); show('write'); showConsent(); };
+  const pr = $('#privacy-return'), tr = $('#terms-return');
+  if (pr) pr.addEventListener('click', backToConsent);
+  if (tr) tr.addEventListener('click', backToConsent);
+  const consentForm = $('#consent-form');
+  if (consentForm) consentForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const msg = $('#consent-msg');
+    if (parseInt($('#consent-answer').value, 10) !== consentAnswer) { msg.textContent = 'Not quite. A grown-up can try the sum again.'; $('#consent-answer').focus(); return; }
+    if (!$('#consent-check').checked) { msg.textContent = 'Please tick the box if you are the grown-up and you agree.'; return; }
+    store.set('consent', { v: CONSENT_V, at: Date.now() });
+    closeConsent(true);
+  });
+  const consentNo = $('#consent-no');
+  if (consentNo) consentNo.addEventListener('click', () => closeConsent(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#consent') && !$('#consent').hidden) closeConsent(false); });
+  if (location.hash === '#privacy' || location.hash === '#terms') show(location.hash.slice(1));
   const startHero = () => { if (!heroScribe) initHero(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(startHero, 250)); else setTimeout(startHero, 400);
   setTimeout(startHero, 1500);
