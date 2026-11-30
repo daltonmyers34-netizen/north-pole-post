@@ -219,6 +219,7 @@ function passWelcome() {
   Sound.chime(2); FX.confetti(60);
   const next = welcomeNext; welcomeNext = null;
   if (next) next();
+  else if (cocoaThanksPending) { Tour.afterThanks = !tourSeen(); setTimeout(showCocoaThanks, reduceMotion() ? 50 : 500); }
   else setTimeout(offerTour, reduceMotion() ? 50 : 700);
 }
 async function send() {
@@ -620,13 +621,14 @@ function initApp() {
     if (!$('#wg-check').checked) { msg.textContent = 'Please tick the box to agree to the Privacy policy and Terms.'; $('#wg-check').focus(); return; }
     passWelcome();
   });
-  initTour();
+  initTour(); initCocoa(); readCocoaThanks();
   // Escape and stray keys never dismiss the gate.
   document.addEventListener('keydown', (e) => { if (welcomeIsOpen() && e.key === 'Escape') e.preventDefault(); }, true);
   if (location.hash === '#privacy' || location.hash === '#terms') {
     if (!agreed()) legalFrom = 'welcome';
     show(location.hash.slice(1));
   } else if (!agreed()) openWelcome(null);
+  else if (cocoaThanksPending) setTimeout(showCocoaThanks, reduceMotion() ? 50 : 400);
   const startHero = () => { if (!heroScribe) initHero(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(startHero, 250)); else setTimeout(startHero, 400);
   setTimeout(startHero, 1500);

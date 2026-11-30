@@ -429,6 +429,32 @@
               </div></div>
           </section>
 
+          <section class="panel cocoa" id="g-cocoa" aria-labelledby="cocoa-title">
+            <div class="cocoa-card">
+              <svg class="cocoa-mug" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+                <g fill="none" stroke-linecap="round">
+                  <path class="steam" d="M38 22c-5-6 5-9 0-16M50 24c-5-6 5-9 0-16M62 22c-5-6 5-9 0-16" stroke="#b9c6ea" stroke-width="2.6"/>
+                </g>
+                <path d="M22 34h52v30c0 11-9 20-20 20H42c-11 0-20-9-20-20z" fill="#c5372c" stroke="#8f1f18" stroke-width="2.5"/>
+                <path d="M74 42h5c6 0 9 4 9 9s-3 9-9 9h-6" fill="none" stroke="#8f1f18" stroke-width="5"/>
+                <path d="M74 42h5c6 0 9 4 9 9s-3 9-9 9h-6" fill="none" stroke="#c5372c" stroke-width="2.5"/>
+                <ellipse cx="48" cy="34" rx="26" ry="6" fill="#5a3320" stroke="#8f1f18" stroke-width="2.5"/>
+                <ellipse cx="40" cy="33" rx="5" ry="2.6" fill="#fffaf0"/><ellipse cx="53" cy="34.5" rx="4.5" ry="2.3" fill="#fffaf0"/>
+                <path d="M30 50h36M30 58h36" stroke="#f4c463" stroke-width="2" stroke-dasharray="4 4"/>
+              </svg>
+              <div class="cocoa-text">
+                <p class="cocoa-kicker">Elf memo · totally optional</p>
+                <h3 id="cocoa-title">Buy the elves some cocoa</h3>
+                <p>North Pole Quill is free and has no ads. Every reply is written by a real AI, and each letter costs a little to write. If your family enjoys it, a cup of cocoa for the elves helps keep the quill writing.</p>
+                <div class="cocoa-actions">
+                  <a class="btn btn-wax cocoa-go" id="cocoa-stripe" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00" target="_blank" rel="noopener">Buy the elves cocoa</a>
+                  <a class="cocoa-venmo" id="cocoa-venmo" href="https://venmo.com/u/DaltonMyers" target="_blank" rel="noopener">Or Venmo @DaltonMyers</a>
+                </div>
+                <p class="cocoa-fine">Pick any amount from $1 to $100 ($5 is a cozy cup). Secure checkout by Stripe. Totally optional.</p>
+              </div>
+            </div>
+          </section>
+
           <section class="panel">
             <h3>How it works</h3>
             <p><button type="button" class="btn btn-gold" id="g-tour">Replay the tour</button></p>
@@ -468,6 +494,18 @@
         <button type="submit" class="btn btn-wax wg-go">Let's go to the North Pole</button>
       </form>
       <p class="wg-foot">You only do this once on this device.</p>
+    </div>
+  </div>
+</div>
+
+<div class="tour-offer cocoa-thanks" id="cocoa-thanks" hidden role="dialog" aria-modal="true" aria-labelledby="ct-title" aria-describedby="ct-body">
+  <div class="to-card">
+    <div class="to-tack" aria-hidden="true"></div>
+    <p class="to-kicker">Elf memo · from the workshop</p>
+    <h2 id="ct-title" tabindex="-1">Thank you for the cocoa!</h2>
+    <p id="ct-body">The elves are warming their mittens around the mugs, and Santa's quill is freshly sharpened. Your cocoa helps keep letters flowing to children all season. From all of us at the North Pole, thank you.</p>
+    <div class="to-actions">
+      <button type="button" class="btn btn-wax" id="ct-close">You're welcome</button>
     </div>
   </div>
 </div>

@@ -29,14 +29,14 @@ function tourSteps() {
     { view: 'home', target: '#countdown', title: 'Sleeps until Christmas',
       body: 'This clock counts the sleeps left until Christmas and updates by itself. It is a favorite at bedtime.' },
     { view: 'home', target: '#btn-grown', title: 'For grown-ups',
-      body: 'Behind a quick grown-up question: private notes Santa can simply "know", things he should not promise, a wish list keeper, every letter with any heads-up notes, and settings for reply length, handwriting, pace, read-aloud, calendar doors, and sounds. You can replay this tour there.' },
+      body: 'Behind a quick grown-up question: private notes Santa can simply "know", things he should not promise, a wish list keeper, every letter with any heads-up notes, and settings for reply length, handwriting, pace, read-aloud, calendar doors, and sounds, plus a way to buy the elves some cocoa if you like. You can replay this tour there.' },
     { view: 'home', target: '#link-privacy', title: 'Privacy in one line',
       body: 'Only the letter, and any drawing or photo, goes to the AI to write the reply. Nothing is kept on our servers, and letters stay on this device.' },
   ];
 }
 
 const Tour = { steps: [], i: 0, open: false, raf: 0, ret: null };
-function tourIsOpen() { return Tour.open || !$('#tour-offer').hidden; }
+function tourIsOpen() { return Tour.open || !$('#tour-offer').hidden || !$('#cocoa-thanks').hidden; }
 function tourSeen() { const t = store.get('tour', null); return !!(t && t.v === TOUR_V); }
 function tourMark(state) { store.set('tour', { v: TOUR_V, state, at: Date.now() }); }
 function setAppInert(on) {
@@ -179,4 +179,39 @@ function trapFocus(e, box) {
   const first = f[0], last = f[f.length - 1];
   if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+}
+
+/* ----- cocoa thank-you, after Stripe sends the grown-up back with ?thanks=cocoa ----- */
+let cocoaThanksPending = false;
+function readCocoaThanks() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('thanks') !== 'cocoa') return;
+  cocoaThanksPending = true;
+  q.delete('thanks');
+  const rest = q.toString();
+  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+}
+// Returns true if the thank-you took the stage (so the tour offer waits until it closes).
+function showCocoaThanks() {
+  if (!cocoaThanksPending || welcomeIsOpen()) return false;
+  cocoaThanksPending = false;
+  Tour.ret = document.activeElement;
+  $('#cocoa-thanks').hidden = false; setAppInert(true);
+  try { $('#ct-title').focus({ preventScroll: true }); } catch (e) {}
+  return true;
+}
+function closeCocoaThanks() {
+  if ($('#cocoa-thanks').hidden) return;
+  $('#cocoa-thanks').hidden = true; setAppInert(false);
+  Sound.chime(4);
+  if (Tour.afterThanks) { Tour.afterThanks = false; setTimeout(offerTour, reduceMotion() ? 50 : 500); }
+}
+function initCocoa() {
+  $('#ct-close').addEventListener('click', closeCocoaThanks);
+  $('#cocoa-thanks').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeCocoaThanks(); });
+  document.addEventListener('keydown', (e) => {
+    if ($('#cocoa-thanks').hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeCocoaThanks(); }
+    else if (e.key === 'Tab') trapFocus(e, $('#cocoa-thanks'));
+  }, true);
 }
