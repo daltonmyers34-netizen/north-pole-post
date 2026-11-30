@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>North Pole Post</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..800,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Nunito:wght@500;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="qg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff8e6"/><stop offset=".6" stop-color="#f1dfc0"/><stop offset="1" stop-color="#d94a3c"/></linearGradient></defs></svg>
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div id="app">
+  <header class="topbar">
+    <button class="wordmark" id="btn-home" type="button" aria-label="North Pole Post, go to the start">
+      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 3"/><circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M20 10.5l2.6 6 6.4.5-4.9 4.2 1.6 6.3L20 24l-5.7 3.5 1.6-6.3-4.9-4.2 6.4-.5z" fill="currentColor"/></svg>
+      <span>North Pole Post</span>
+    </button>
+    <nav class="topnav" aria-label="Main">
+      <button class="iconbtn" id="btn-mailbox" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6.5h18v11H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.5 7l8.5 6.5L20.5 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Mailbox</span><b class="badge" id="mail-badge" hidden>1</b></button>
+      <button class="iconbtn" id="btn-advent" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 11.6l1.1 2.3 2.5.3-1.9 1.7.5 2.5-2.2-1.3-2.2 1.3.5-2.5-1.9-1.7 2.5-.3z" fill="currentColor"/></svg><span>Calendar</span></button>
+      <button class="iconbtn" id="btn-sound" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/><path id="sound-off-slash" d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="sound-label">Music</span></button>
+    </nav>
+  </header>
+
+  <main id="stage">
+
+    <!-- HOME -->
+    <section class="view" id="v-home" data-view="home">
+      <div class="home-copy">
+        <h1 class="sr-only">Write to Santa. He writes back.</h1>
+        <div class="hero-script" id="hero-script" aria-hidden="true"><canvas id="hero-canvas"></canvas><canvas id="hero-wet"></canvas></div>
+        <p class="lede">Type your letter, write it with a finger or a stylus, or take a photo of one you made on paper. Santa reads every word, then you watch his quill write the answer.</p>
+        <div class="home-actions">
+          <button class="btn btn-wax" id="cta-write" type="button">Write to Santa</button>
+          <button class="btn btn-ghost" id="cta-mailbox" type="button"><span id="cta-mailbox-label">Open your mailbox</span></button>
+        </div>
+        <div class="home-facts">
+          <div class="postmark" id="countdown" aria-live="off">
+            <strong id="sleeps-num">25</strong>
+            <span id="sleeps-label">sleeps until Christmas</span>
+          </div>
+          <div class="wire" id="wire">
+            <span class="wire-title">From the workshop</span>
+            <span class="wire-text" id="wire-text">The elves are painting toy trains.</span>
+          </div>
+        </div>
+      </div>
+      <div class="home-scene-spacer" id="scene-spacer" aria-hidden="true"></div>
+      <p class="home-foot"><span id="elf-count" hidden></span><button class="linkbtn" id="btn-grown" type="button">For grown-ups</button></p>
+    </section>
+
+    <!-- WRITE -->
+    <section class="view" id="v-write" data-view="write" hidden>
+      <div class="write-head">
+        <h2 tabindex="-1">Your letter to Santa</h2>
+        <div class="seg" role="radiogroup" aria-label="How do you want to write?">
+          <button role="radio" type="button" class="seg-btn" data-mode="type" aria-checked="true" id="tab-type">Type</button>
+          <button role="radio" type="button" class="seg-btn" data-mode="draw" aria-checked="false" id="tab-draw">Write and draw</button>
+          <button role="radio" type="button" class="seg-btn" data-mode="photo" aria-checked="false" id="tab-photo">Photo</button>
+        </div>
+      </div>
+
+      <div class="desk">
+        <div class="kidpaper" id="kidpaper">
+          <div class="kidpaper-inner">
+            <div class="pane" id="pane-type">
+              <label class="sr-only" for="letter-text">Your letter</label>
+              <textarea id="letter-text" maxlength="1800" spellcheck="true" autocapitalize="sentences" placeholder="Dear Santa,"></textarea>
+            </div>
+            <div class="pane" id="pane-draw" hidden>
+              <canvas id="sketch" aria-label="Drawing paper. Write or draw your letter here."></canvas>
+              <div class="sketch-hint" id="sketch-hint">Write or draw anywhere on the page</div>
+            </div>
+            <div class="pane" id="pane-photo" hidden>
+              <div class="photo-drop" id="photo-drop">
+                <img id="photo-preview" alt="Your paper letter" hidden>
+                <div class="photo-empty" id="photo-empty">
+                  <p>Wrote your letter on real paper? Take a photo of it and Santa will read it.</p>
+                  <label class="btn btn-paper" for="photo-input">Choose a photo</label>
+                </div>
+                <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
+              </div>
+              <label class="btn btn-paper photo-again" id="photo-again" for="photo-input" hidden>Choose a different photo</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="tools" id="tools-type">
+          <div class="chips" id="starters" aria-label="Ideas for your letter"></div>
+          <button class="btn btn-tool" id="btn-dictate" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="dictate-label">Say it out loud</span></button>
+        </div>
+
+        <div class="tools" id="tools-draw" hidden>
+          <div class="crayons" id="crayons" role="radiogroup" aria-label="Color"></div>
+          <div class="toolrow">
+            <div class="seg seg-small" role="radiogroup" aria-label="Tool" id="pen-kinds">
+              <button type="button" class="seg-btn" role="radio" data-kind="pen" aria-checked="true">Pen</button>
+              <button type="button" class="seg-btn" role="radio" data-kind="crayon" aria-checked="false">Crayon</button>
+              <button type="button" class="seg-btn" role="radio" data-kind="glitter" aria-checked="false">Glitter</button>
+              <button type="button" class="seg-btn" role="radio" data-kind="eraser" aria-checked="false">Eraser</button>
+            </div>
+            <div class="sizes" role="radiogroup" aria-label="Line size" id="pen-sizes">
+              <button type="button" role="radio" class="sizebtn" data-size="1" aria-checked="false" aria-label="Thin"><i style="--d:6px"></i></button>
+              <button type="button" role="radio" class="sizebtn" data-size="2" aria-checked="true" aria-label="Medium"><i style="--d:11px"></i></button>
+              <button type="button" role="radio" class="sizebtn" data-size="3" aria-checked="false" aria-label="Thick"><i style="--d:18px"></i></button>
+            </div>
+          </div>
+          <div class="toolrow nowrap">
+            <div class="stamps" id="stamps" role="radiogroup" aria-label="Stamps"></div>
+            <div class="toolrow-end">
+              <button class="btn btn-tool" id="btn-undo" type="button">Undo</button>
+              <button class="btn btn-tool" id="btn-clear" type="button">Start over</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="signrow">
+          <label for="kid-name">From</label>
+          <input id="kid-name" type="text" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="your first name">
+        </div>
+        <p class="formmsg" id="write-msg" role="status" aria-live="polite"></p>
+        <div class="sendrow">
+          <button class="btn btn-ghost" id="btn-write-back" type="button">Back</button>
+          <button class="btn btn-wax" id="btn-send" type="button">Seal it and send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEND CEREMONY -->
+    <section class="view" id="v-send" data-view="send" hidden>
+      <div class="ceremony" id="ceremony">
+        <div class="env-stage" id="env-stage">
+          <div class="letterfold" id="letterfold"><img id="fold-img" alt=""></div>
+          <div class="envelope" id="envelope">
+            <div class="env-back"></div>
+            <div class="env-front">
+              <canvas id="env-address"></canvas>
+              <div class="stamp" id="env-stamp"><svg viewBox="0 0 60 72" aria-hidden="true"><rect x="5" y="5" width="50" height="62" fill="#1d5a45"/><path d="M30 14l11 16h-6l9 13h-9l8 11H17l8-11h-9l9-13h-6z" fill="#f7ecd4"/><rect x="27" y="54" width="6" height="8" fill="#f7ecd4"/></svg></div>
+              <div class="postmark-ink" id="env-postmark"><svg viewBox="0 0 120 70" aria-hidden="true"><circle cx="35" cy="35" r="30" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="35" cy="35" r="21" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="35" y="33" text-anchor="middle" font-size="9" font-weight="700" id="pm-date">NOV 29</text><text x="35" y="44" text-anchor="middle" font-size="7">AIR MAIL</text><path d="M68 20q8-6 16 0t16 0t16 0M68 32q8-6 16 0t16 0t16 0M68 44q8-6 16 0t16 0t16 0" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></div>
+            </div>
+            <div class="env-flap"></div>
+            <div class="seal" id="env-seal"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 4c8-2 12 5 19 6s13 1 14 9 6 11 5 19 1 13-5 19-6 13-14 14-11 6-19 5-13 1-19-5S8 65 7 57 1 46 2 38s-1-13 5-19S13 6 21 5s11-3 19-1z" fill="#b22a22"/><circle cx="40" cy="40" r="25" fill="#c5372c" stroke="#9c211b" stroke-width="2"/><path d="M48 31c-2-4-13-5-14 1-1 7 14 5 13 12-1 6-12 6-15 1" fill="none" stroke="#f3b9a8" stroke-width="3.2" stroke-linecap="round"/></svg></div>
+          </div>
+        </div>
+        <div class="send-status">
+          <h2 id="send-title" tabindex="-1">Sealing your letter</h2>
+          <ol class="route" id="route">
+            <li data-step="0">Up the chimney</li>
+            <li data-step="1">Through the northern lights</li>
+            <li data-step="2">Into the elf sorting room</li>
+            <li data-step="3">Onto Santa's desk</li>
+          </ol>
+          <p class="send-line" id="send-line" aria-live="polite"></p>
+          <p class="send-hint">Tap the sky to send your letter some sparkle.</p>
+          <div class="spotted" id="spotted" hidden>
+            <div class="scan" id="scan"><img id="spotted-img" alt=""><i></i></div>
+            <div class="spotted-text">
+              <p id="spotted-saw"></p>
+              <div class="chips" id="spotted-chips"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SANTA'S REPLY -->
+    <section class="view" id="v-reply" data-view="reply" hidden>
+      <div class="reply-wrap">
+        <article class="santapaper" id="santapaper" aria-label="Santa's letter">
+          <header class="letterhead">
+            <svg class="lh-crest" viewBox="0 0 120 30" aria-hidden="true"><path d="M6 15h36M78 15h36" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="48" cy="15" r="1.8" fill="currentColor"/><circle cx="72" cy="15" r="1.8" fill="currentColor"/><path d="M60 4l3.2 7.4 8 .7-6 5.3 1.8 7.8L60 21l-7 4.2 1.8-7.8-6-5.3 8-.7z" fill="currentColor"/></svg>
+            <p class="lh-name">Santa Claus</p>
+            <p class="lh-addr">1 Reindeer Lane, North Pole H0H 0H0</p>
+          </header>
+          <div class="scribe" id="scribe">
+            <canvas id="scribe-ink"></canvas>
+            <canvas id="scribe-wet"></canvas>
+            <div class="quill" id="quill" aria-hidden="true"><svg viewBox="0 0 120 120" width="120" height="120"><path d="M2 118 L30 86" stroke="#3b2a1a" stroke-width="3" stroke-linecap="round"/><path d="M26 92C30 62 58 22 114 6 104 54 70 92 34 98z" fill="url(#qg)" stroke="#b9975c" stroke-width="1.2"/><path d="M30 90C52 64 80 34 110 10" fill="none" stroke="#b9975c" stroke-width="1.3"/><path d="M44 74l-10-8M56 62l-12-8M68 50l-12-8M80 38l-11-7M48 78l12 4M60 66l13 3M72 54l13 2M84 42l12 0" stroke="#c9ab74" stroke-width="1" fill="none"/></svg></div>
+          </div>
+          <div class="letter-sr sr-only" id="letter-sr" aria-live="polite"></div>
+          <footer class="letterfoot" id="letterfoot" hidden>
+            <div class="seal seal-reply" id="reply-seal"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 4c8-2 12 5 19 6s13 1 14 9 6 11 5 19 1 13-5 19-6 13-14 14-11 6-19 5-13 1-19-5S8 65 7 57 1 46 2 38s-1-13 5-19S13 6 21 5s11-3 19-1z" fill="#b22a22"/><circle cx="40" cy="40" r="25" fill="#c5372c" stroke="#9c211b" stroke-width="2"/><path d="M48 31c-2-4-13-5-14 1-1 7 14 5 13 12-1 6-12 6-15 1" fill="none" stroke="#f3b9a8" stroke-width="3.2" stroke-linecap="round"/></svg></div>
+            <p class="sorted" id="sorted-by"></p>
+          </footer>
+        </article>
+
+        <div class="writing-dock" id="writing-bar">
+          <div class="lensbox" id="lensbox"><canvas id="lens" aria-hidden="true"></canvas><span>Close-up of the quill</span></div>
+          <div class="writing-bar">
+            <span class="writing-status" id="writing-status">Santa is writing</span>
+            <button class="btn btn-tool" id="btn-lens" type="button" aria-pressed="true" aria-label="Close-up of the quill">Zoom</button>
+            <button class="btn btn-tool" id="btn-faster" type="button" aria-pressed="false" aria-label="Write faster">Faster</button>
+            <button class="btn btn-tool" id="btn-finish" type="button" aria-label="Finish the letter now">Finish</button>
+          </div>
+        </div>
+
+        <div class="after" id="after" hidden>
+          <div class="after-actions">
+            <button class="btn btn-wax" id="btn-read" type="button" hidden><span id="read-label">Read it to me</span></button>
+            <button class="btn btn-gold" id="btn-list" type="button">Check the Nice List</button>
+            <button class="btn btn-ghost" id="btn-reply-again" type="button">Write back to Santa</button>
+          </div>
+          <form class="askmore" id="askmore" hidden>
+            <label for="ask-input">Ask Santa one more thing</label>
+            <div class="askrow">
+              <input id="ask-input" type="text" maxlength="140" autocomplete="off" placeholder="How fast is the sleigh?">
+              <button class="btn btn-gold" id="ask-btn" type="submit">Ask</button>
+            </div>
+            <small id="ask-msg" role="status" aria-live="polite"></small>
+          </form>
+          <section class="missions" id="missions" hidden>
+            <h3>Santa's kindness missions</h3>
+            <p class="missions-sub">Tick each one when you have done it. Every star helps the sleigh fly.</p>
+            <ul id="mission-list"></ul>
+            <div class="sleigh-meter" id="sleigh-meter" aria-hidden="true"><i></i><i></i><i></i></div>
+            <p class="missions-done" id="missions-done" hidden>All three done. The reindeer are doing loop-the-loops. Tell Santa about it in your next letter.</p>
+          </section>
+          <div class="after-small">
+            <button class="linkbtn" id="btn-style" type="button">Switch to easy-read writing</button>
+            <button class="linkbtn" id="btn-replay" type="button">Watch Santa write it again</button>
+            <button class="linkbtn" id="btn-save" type="button">Save the letter as a picture</button>
+            <button class="linkbtn" id="btn-yours" type="button">See your letter</button>
+            <button class="linkbtn" data-home type="button">Back to the start</button>
+          </div>
+          <p class="standby" id="standby-note" hidden></p>
+          <button class="btn btn-ghost" id="btn-retry" type="button" hidden>Ask Santa again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- NICE LIST -->
+    <section class="view" id="v-list" data-view="list" hidden>
+      <div class="list-wrap">
+        <h2 id="list-title" tabindex="-1">Checking the Nice List</h2>
+        <div class="roll" id="roll"><div class="roll-window"><ul id="roll-names"></ul></div><div class="roll-mark" aria-hidden="true"></div></div>
+        <p class="list-verdict" id="list-verdict" aria-live="polite"></p>
+        <div class="cert-wrap" id="cert-wrap" hidden>
+          <canvas id="cert" width="1600" height="1130" aria-label="Nice List certificate"></canvas>
+        </div>
+        <div class="after-actions" id="list-actions" hidden>
+          <button class="btn btn-gold" id="btn-cert-save" type="button">Save the certificate</button>
+          <button class="btn btn-ghost" id="btn-list-back" type="button">Back to the letter</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAILBOX -->
+    <section class="view" id="v-mailbox" data-view="mailbox" hidden>
+      <div class="mailbox-wrap">
+        <h2 tabindex="-1">Your mailbox</h2>
+        <p class="mailbox-sub" id="mailbox-sub"></p>
+        <ul class="envelopes" id="envelopes"></ul>
+        <section class="albumbox">
+          <h3 id="album-title">Reindeer stamp album</h3>
+          <p class="mailbox-sub">Earn a stamp for every letter you send, every set of kindness missions you finish, and every six calendar doors you open.</p>
+          <ul class="album" id="album"></ul>
+        </section>
+        <div class="after-actions">
+          <button class="btn btn-wax" id="mailbox-write" type="button">Write to Santa</button>
+          <button class="btn btn-ghost" data-home type="button">Back to the start</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADVENT -->
+    <section class="view" id="v-advent" data-view="advent" hidden>
+      <div class="advent-wrap">
+        <h2 tabindex="-1">The elves' Advent calendar</h2>
+        <p class="mailbox-sub" id="advent-sub"></p>
+        <ol class="doors" id="doors"></ol>
+        <article class="jokecard" id="jokecard" hidden>
+          <h3 id="joke-title">Door 1</h3>
+          <div class="scribe" id="joke-scribe"><canvas id="joke-ink"></canvas></div>
+          <button class="btn btn-wax" id="joke-tell" type="button">Tell me the answer</button>
+        </article>
+        <div class="after-actions"><button class="btn btn-ghost" data-home type="button">Back to the start</button></div>
+      </div>
+    </section>
+
+    <!-- GROWN-UPS -->
+    <section class="view" id="v-grown" data-view="grown" hidden>
+      <div class="grown-wrap">
+        <div class="gate" id="gate">
+          <h2 tabindex="-1">For grown-ups</h2>
+          <p>Answer this to come in.</p>
+          <form id="gate-form" class="gate-form">
+            <label for="gate-answer" id="gate-q">What is 7 times 8?</label>
+            <input id="gate-answer" inputmode="numeric" autocomplete="off" maxlength="4">
+            <button class="btn btn-wax" type="submit">Open</button>
+          </form>
+          <p class="formmsg" id="gate-msg" role="status"></p>
+        </div>
+        <div class="grown" id="grown" hidden>
+          <h2 tabindex="-1">For grown-ups</h2>
+
+          <section class="panel">
+            <h3>What Santa knows</h3>
+            <p>Santa will slip one or two of these into his reply as things he simply knows. Good ones: a new skill, a kind thing they did, a pet, a sibling, something they are nervous about.</p>
+            <label for="g-notes">Private notes for Santa</label>
+            <textarea id="g-notes" rows="4" maxlength="800" placeholder="Learned to ride a bike in October. Has a baby brother, Max. Gave her scarf to a friend at recess."></textarea>
+            <label for="g-avoid">Please do not promise or encourage</label>
+            <input id="g-avoid" type="text" maxlength="200" placeholder="a real pony, a phone">
+            <p class="saved" id="g-saved" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="panel">
+            <h3>Wish list keeper</h3>
+            <p>Every wish Santa has read, newest first.</p>
+            <ul class="wishes" id="g-wishes"></ul>
+            <button class="btn btn-ghost" id="g-copy" type="button">Copy the wish list</button>
+          </section>
+
+          <section class="panel">
+            <h3>Letters</h3>
+            <ul class="gletters" id="g-letters"></ul>
+          </section>
+
+          <section class="panel">
+            <h3>Settings</h3>
+            <div class="setting"><span id="s-len-l">Reply length</span>
+              <div class="seg seg-small" role="radiogroup" aria-labelledby="s-len-l" data-setting="len">
+                <button type="button" class="seg-btn" role="radio" data-val="short">Short</button>
+                <button type="button" class="seg-btn" role="radio" data-val="medium">Medium</button>
+                <button type="button" class="seg-btn" role="radio" data-val="long">Long</button>
+              </div></div>
+            <div class="setting"><span id="s-hand-l">Santa's handwriting</span>
+              <div class="seg seg-small" role="radiogroup" aria-labelledby="s-hand-l" data-setting="hand">
+                <button type="button" class="seg-btn" role="radio" data-val="script">Fancy script</button>
+                <button type="button" class="seg-btn" role="radio" data-val="print">Easy-read print</button>
+              </div></div>
+            <div class="setting"><span id="s-tier-l">Santa's pace</span>
+              <div class="seg seg-small" role="radiogroup" aria-labelledby="s-tier-l" data-setting="tier">
+                <button type="button" class="seg-btn" role="radio" data-val="auto">Automatic</button>
+                <button type="button" class="seg-btn" role="radio" data-val="quick">Quick</button>
+                <button type="button" class="seg-btn" role="radio" data-val="default">Thoughtful</button>
+              </div></div>
+            <div class="setting"><span id="s-aloud-l">Read replies aloud when finished</span>
+              <div class="seg seg-small" role="radiogroup" aria-labelledby="s-aloud-l" data-setting="aloud">
+                <button type="button" class="seg-btn" role="radio" data-val="off">Off</button>
+                <button type="button" class="seg-btn" role="radio" data-val="on">On</button>
+              </div></div>
+            <div class="setting"><span id="s-doors-l">Advent calendar doors</span>
+              <div class="seg seg-small" role="radiogroup" aria-labelledby="s-doors-l" data-setting="doors">
+                <button type="button" class="seg-btn" role="radio" data-val="daily">One a day</button>
+                <button type="button" class="seg-btn" role="radio" data-val="all">All unlocked</button>
+              </div></div>
+            <div class="setting"><span id="s-sfx-l">Sound effects</span>
+              <div class="seg seg-small" role="radiogroup" aria-labelledby="s-sfx-l" data-setting="sfx">
+                <button type="button" class="seg-btn" role="radio" data-val="on">On</button>
+                <button type="button" class="seg-btn" role="radio" data-val="off">Off</button>
+              </div></div>
+          </section>
+
+          <section class="panel">
+            <h3>How it works</h3>
+            <p>When a letter is sent, its words and any drawing or photo go to Claude, an AI model made by Anthropic, which reads it and writes Santa's reply. Santa never promises specific presents, never asks for personal details, and answers hard subjects gently. If a letter mentions something worth a conversation, you will see a heads-up beside it under Letters.</p>
+            <p>Letters, replies and your notes are saved in this browser on this device only. Clearing the browser's data removes them.</p>
+            <p id="ai-status" class="saved"></p>
+            <p class="credits">Santa's handwriting is drawn from the EMS Allure and EMS Elfin single-line fonts (SIL Open Font License) and Hershey Script.</p>
+          </section>
+          <button class="btn btn-ghost" id="grown-back" type="button">Back to the North Pole</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-card">
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/*JS*/
+</script>
+</body>
+</html>

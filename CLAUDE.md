@@ -1,0 +1,64 @@
+# North Pole Post
+
+A child writes a letter to Santa (typed, drawn with finger/stylus, or a photo of a paper letter). An AI reads it and Santa's quill writes the reply stroke by stroke. Vanilla HTML/CSS/JS, no framework, no runtime dependencies.
+
+## Build and run
+
+- `node build.js` concatenates `src/styles.css`, `src/fonts.json` and `src/js/*.js` (alphabetical order matters) into `dist/index.html`. It also syntax-checks the JS.
+- Open `dist/index.html` in a browser. Without an AI provider it still works end to end using a standby letter.
+- `npm i` then `npm run test:typed` (and `test:drawn`, `test:closeup`) drive headless Chrome with a mock AI and write screenshots to `shots/`. Set `CHROME_PATH` to use a system Chrome instead of Playwright's download.
+
+## File map
+
+| File | What it holds |
+|---|---|
+| `src/index.html` | All markup; `/*CSS*/` and `/*JS*/` are filled by the build |
+| `src/styles.css` | Design tokens in `:root`, then one block per view |
+| `src/js/00-util.js` | Helpers, `store` (localStorage), `Cap` (capability lookup), app state `S` |
+| `src/js/10-audio.js` | `Sound`: synthesized effects and music-box carols (Web Audio) |
+| `src/js/20-scene.js` | `FX` particles and `Scene`, the night sky / cabin canvas |
+| `src/js/30-hand.js` | The handwriting engine: `InkDoc` (layout into strokes), `Scribe` (animates strokes, quill, close-up lens) |
+| `src/js/40-sketch.js` | `Sketch`: the child's drawing canvas (pressure, crayon, glitter, stamps) |
+| `src/js/50-santa.js` | `Santa.write`: the prompt, streaming parser, doodle call, standby letter, SVG-path flattener |
+| `src/js/60-app.js` | Views, the send ceremony, reply flow, P.P.S. question, read-aloud, wiring |
+| `src/js/65-fun.js` | Advent calendar of jokes, reindeer stamp album |
+| `src/js/70-extras.js` | Kindness missions, Nice List and certificate, mailbox, grown-ups area, boot |
+| `src/fonts.json` | Single-stroke glyph data for EMS Allure, EMS Elfin, Hershey Script Medium |
+| `tools/fontconv.js` | Rebuilds `fonts.json` from the SVG fonts in the `hersheytext` npm package |
+
+## THE ONE THING TO CHANGE FOR A WEBSITE: the AI provider
+
+This was built as a Claude artifact. Inside Claude, the page gets its abilities from `window.claude.use(name)`. **On a normal website `window.claude` does not exist**, so every capability resolves to `null` and Santa falls back to the standby letter. Everything goes through `Cap.get(name)` in `00-util.js`, so replacing that one object is the whole port.
+
+What each capability must look like:
+
+1. **`sample`** (required for real replies). A function:
+   `await sample(promptString, { onText, images, modelTier, cache }) -> { text, truncated }`
+   - `onText({ text })` is called repeatedly while streaming with the WHOLE answer so far. The reply starts inking before the answer is complete, so streaming matters.
+   - `images` is an array of `Blob` (JPEG). Used for drawn letters and photos.
+   - `modelTier` is `'quick'` (typed letters, P.P.S.) or `'default'` (letters with images, the doodle). Map these to models of your choice.
+   - It must also expose `sample.limits()` resolving to `{ images: { maxCount } }` (or without `images` if you cannot send pictures).
+   - Reject with `{ code }` on failure. Codes the UI understands: `not_granted`, `rate_limited`, `image_rejected`, `session_expired`, `refused`.
+   - Implement it as a `fetch` to YOUR server, which calls the model API and streams back. **Never put an API key in browser code.** Add per-IP rate limiting; two calls are made per letter (reply + doodle), plus one per P.P.S.
+2. **`tts`** (optional). `{ speak(text, { voice, rate }), stop() }`. If `null`, the page already falls back to the browser's `speechSynthesis`.
+3. **`downloads`** (optional). `{ save({ filename, data: Blob }) }`. On a website, replace with an `<a download>` click; today a `null` falls back to a "press and hold to save" dialog.
+4. **`dictation`** (optional). `{ start(), stop(), onFinal(cb), onPartial(cb), onState(cb) }`. Could wrap the Web Speech API. `null` simply hides the mic button.
+
+## Other things a public website needs
+
+- **Storage.** Letters, replies, grown-up notes and settings live in `localStorage` under `npp:*`, per browser. Accounts and a database are needed for anything cross-device.
+- **Children's privacy.** A public site where children submit text and photos is covered by child-privacy law in many places (COPPA in the US, for example). Get proper advice before launch; plan for verifiable parental consent, data retention limits and a privacy policy.
+- **Safety rules live in the prompt** (`50-santa.js`): no promised presents, no naughty list, no personal details requested, gentle handling of hard topics, a `HEADS UP:` note to the grown-up. Keep them when editing, and consider server-side moderation as a second layer.
+- **Fonts.** UI fonts load from Google Fonts. The handwriting is drawn from `fonts.json`: EMS Allure and EMS Elfin (SIL Open Font License, single-line conversions by Evil Mad Scientist) and Hershey Script. Keep the credit line in the grown-ups area.
+- Stroke-by-stroke handwriting covers Latin-alphabet languages. Other scripts are set word by word in a system font (`needsFallback` in `30-hand.js`).
+
+## Status
+
+Tested in headless Chrome at phone, tablet and desktop sizes with a mock AI. **Not yet tested:** replies from a real model, a real phone or iPad, Apple Pencil pressure, audio, read-aloud, dictation, saving pictures.
+
+## Conventions
+
+- No frameworks, no bundler; keep files in load order by numeric prefix.
+- Anything from the AI or the user is rendered with `textContent` or drawn on canvas, never inserted as HTML.
+- Doodles arrive as SVG path data and are flattened to polylines (`pathToPolys`); nothing is injected as markup.
+- Respect `prefers-reduced-motion` for decoration, but the handwriting itself always plays (`always: true` on the `Scribe`).

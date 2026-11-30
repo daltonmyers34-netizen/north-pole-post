@@ -1,0 +1,28 @@
+const { open } = require('./harness');
+const [,, W = '390', H = '844', tag = 'p'] = process.argv;
+(async () => {
+  const t = await open({ width: +W, height: +H, mockOpts: { tick: 90, chunk: 18, doodleDelay: 2500 } });
+  const p = t.page;
+  await p.waitForTimeout(1500);
+  await p.click('#cta-write'); await p.waitForTimeout(1500);
+  await t.shot(tag + '-write');
+  await p.fill('#letter-text', 'Dear Santa,\n\nMy name is Mia. I am 6. I would like a red bicycle and a puppy. Does Rudolph like carrots?');
+  await p.fill('#kid-name', 'Mia');
+  await p.click('#btn-send');
+  await p.waitForTimeout(1200); await t.shot(tag + '-send-1');
+  await p.waitForTimeout(1500); await t.shot(tag + '-send-2');
+  await p.waitForTimeout(2600); await t.shot(tag + '-send-3');
+  await p.waitForTimeout(2300); await t.shot(tag + '-send-4');
+  await p.waitForTimeout(3600); await t.shot(tag + '-send-5');
+  await p.waitForTimeout(3200); await t.shot(tag + '-send-6');
+  await p.waitForSelector('#v-reply:not([hidden])', { timeout: 30000 });
+  await p.waitForTimeout(2500); await t.shot(tag + '-reply-1');
+  await p.waitForTimeout(9000); await t.shot(tag + '-reply-2');
+  await p.click('#btn-faster');
+  await p.waitForSelector('#after:not([hidden])', { timeout: 120000 });
+  await p.waitForTimeout(1200);
+  await t.shot(tag + '-reply-done', { fullPage: true });
+  console.log('calls', await p.evaluate(() => window.__calls.map((c) => [c.tier, c.images, c.input.length])));
+  console.log('errors', t.errors);
+  await t.browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });
