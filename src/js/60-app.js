@@ -34,6 +34,7 @@ Your friend at the top of the world,`,
 };
 
 let view = 'home', mode = 'type', photoBlob = null, heroScribe = null, R = null, wireI = 0, elfTimer = 0, aloudState = 'idle', writer = 'santa';
+let legalFrom = '';
 let consentOpen = null, consentPromise = null, consentAnswer = 0, globeShakes = 0, markTaps = 0;
 
 function show(name) {
@@ -49,8 +50,8 @@ function show(name) {
   if (name === 'write') { requestAnimationFrame(() => Sketch.resize()); rememberLine(); }
   if (name === 'home') { if (heroScribe) heroScribe.relayout(); else initHero(); }
   const backP = $('#privacy-return'), backT = $('#terms-return');
-  if (backP) backP.hidden = name !== 'privacy' || !consentOpen;
-  if (backT) backT.hidden = name !== 'terms' || !consentOpen;
+  if (backP) backP.hidden = name !== 'privacy' || !(consentOpen || legalFrom === 'gate');
+  if (backT) backT.hidden = name !== 'terms' || !(consentOpen || legalFrom === 'gate');
 }
 
 /* ----- home ----- */
@@ -567,7 +568,9 @@ function initApp() {
     clock.addEventListener('click', spin);
     clock.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spin(); } });
   }
-  const openLegal = (name) => { if ($('#consent') && consentOpen) $('#consent').hidden = true; history.replaceState(null, '', '#' + name); show(name); };
+  const openLegal = (name, from) => { legalFrom = from || ''; if ($('#consent') && consentOpen) $('#consent').hidden = true; history.replaceState(null, '', '#' + name); show(name); };
+  // Privacy and Terms links inside the agreement rows. Opening one must not tick the box.
+  for (const a of $$('[data-legal]')) a.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openLegal(a.dataset.legal, a.closest('#gate') ? 'gate' : ''); });
   const privacyLink = $('#link-privacy'), termsLink = $('#link-terms');
   if (privacyLink) privacyLink.addEventListener('click', (e) => { e.preventDefault(); openLegal('privacy'); });
   if (termsLink) termsLink.addEventListener('click', (e) => { e.preventDefault(); openLegal('terms'); });
@@ -577,7 +580,11 @@ function initApp() {
   const crp = $('#consent-read-privacy'), crt = $('#consent-read-terms');
   if (crp) crp.addEventListener('click', () => openLegal('privacy'));
   if (crt) crt.addEventListener('click', () => openLegal('terms'));
-  const backToConsent = () => { history.replaceState(null, '', location.pathname + location.search); show('write'); showConsent(); };
+  const backToConsent = () => {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (legalFrom === 'gate' && !consentOpen) { legalFrom = ''; show('grown'); return; }
+    legalFrom = ''; show('write'); showConsent();
+  };
   const pr = $('#privacy-return'), tr = $('#terms-return');
   if (pr) pr.addEventListener('click', backToConsent);
   if (tr) tr.addEventListener('click', backToConsent);

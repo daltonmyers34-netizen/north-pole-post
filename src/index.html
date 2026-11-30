@@ -354,10 +354,14 @@
       <div class="grown-wrap">
         <div class="gate" id="gate">
           <h2 tabindex="-1">For grown-ups</h2>
-          <p>Answer this to come in.</p>
+          <p>Answer this and agree to come in.</p>
           <form id="gate-form" class="gate-form">
-            <label for="gate-answer" id="gate-q">What is 7 times 8?</label>
-            <input id="gate-answer" inputmode="numeric" autocomplete="off" maxlength="4">
+            <div class="gate-row">
+              <label for="gate-answer" id="gate-q">What is 7 times 8?</label>
+              <input id="gate-answer" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="gate-msg">
+            </div>
+            <label class="check" id="gate-agree" for="gate-check"><input type="checkbox" id="gate-check" class="bigcheck"><span>I am the parent or guardian, and I agree to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a>.</span></label>
+            <p class="agreed-note" id="gate-agreed" hidden>You already agreed to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a> on this device.</p>
             <button class="btn btn-wax" type="submit">Open</button>
           </form>
           <p class="formmsg" id="gate-msg" role="status"></p>
@@ -451,7 +455,7 @@
     <form id="consent-form" class="consent-form">
       <label for="consent-answer" id="consent-q">What is 12 plus 20?</label>
       <input id="consent-answer" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="consent-msg">
-      <label class="check"><input type="checkbox" id="consent-check"> I am the parent or guardian, and I agree to the privacy policy and the terms.</label>
+      <label class="check" for="consent-check"><input type="checkbox" id="consent-check" class="bigcheck"><span>I am the parent or guardian, and I agree to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a>.</span></label>
       <p class="formmsg" id="consent-msg" role="status"></p>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="consent-no">Not now</button>

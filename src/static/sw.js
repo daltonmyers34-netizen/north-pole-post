@@ -1,6 +1,6 @@
 /* North Pole Post shell. Network first, so a new deploy shows up.
    The API is a different origin and is never cached. */
-const CACHE = 'npp-shell-2';
+const CACHE = 'npp-shell-3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './icon-192.png', './icon-512.png', './og.png'];
 
 self.addEventListener('install', (event) => {

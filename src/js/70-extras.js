@@ -178,7 +178,7 @@ function openMailbox() {
 let gateAnswer = 0;
 function openGrown() {
   show('grown');
-  if (!openGrown.ok) { const q = grownUpQuestion(); gateAnswer = q.a; $('#gate-q').textContent = q.q; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate').hidden = false; $('#grown').hidden = true; }
+  if (!openGrown.ok) { const q = grownUpQuestion(); gateAnswer = q.a; $('#gate-q').textContent = q.q; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate-check').checked = false; const agreed = consentOk(); $('#gate-agree').hidden = agreed; $('#gate-agreed').hidden = !agreed; $('#gate').hidden = false; $('#grown').hidden = true; }
   else renderGrown();
 }
 function syncSettings() {
@@ -212,7 +212,16 @@ function renderGrown() {
   Cap.get('sample').then((s) => { $('#ai-status').textContent = s ? 'Santa\'s helper is connected. A letter is sent to Claude, an AI made by Anthropic, to write the reply, then it comes straight back. The letter is not saved on our server.' : 'Santa\'s helper is not connected, so replies fall back to a standby letter.'; });
 }
 function initExtras() {
-  $('#gate-form').addEventListener('submit', (e) => { e.preventDefault(); if (parseInt($('#gate-answer').value, 10) === gateAnswer) { openGrown.ok = true; renderGrown(); } else { $('#gate-msg').textContent = 'Not quite. Try again.'; $('#gate-answer').select(); } });
+  $('#gate-check').addEventListener('change', () => { $('#gate-msg').textContent = ''; });
+  $('#gate-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (parseInt($('#gate-answer').value, 10) !== gateAnswer) { $('#gate-msg').textContent = 'Not quite. Try again.'; $('#gate-answer').select(); return; }
+    if (!consentOk()) {
+      if (!$('#gate-check').checked) { $('#gate-msg').textContent = 'Please tick the box to agree to the Privacy policy and Terms.'; $('#gate-check').focus(); return; }
+      store.set('consent', { v: CONSENT_V, at: Date.now() });
+    }
+    openGrown.ok = true; renderGrown();
+  });
   const saved = () => { const s = $('#g-saved'); s.textContent = 'Saved on this device.'; clearTimeout(saved._t); saved._t = setTimeout(() => { s.textContent = ''; }, 2000); };
   $('#g-notes').addEventListener('input', (e) => { S.notes = e.target.value; store.set('notes', S.notes); saved(); });
   $('#g-avoid').addEventListener('input', (e) => { S.avoid = e.target.value; store.set('avoid', S.avoid); saved(); });
