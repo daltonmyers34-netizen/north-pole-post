@@ -23,7 +23,7 @@ const WAIT_LINES = [
 const WELCOME = {
   letter: `Hello, my friend,
 
-Welcome to the North Pole Post Office! This is where your letters land, right beside my cocoa mug.
+Welcome to North Pole Quill! This is my post office at the top of the world, where your letters land right beside my cocoa mug.
 
 Write to me about anything: your wishes, your questions, the best thing that happened today. You can type, write with your finger, or draw me a picture. I read every single one.
 
@@ -391,7 +391,7 @@ function replyDone(my) {
   if (R !== my) return;
   const letter = my.letter, reply = letter.reply; if (!reply) return;
   $('#writing-bar').hidden = true; $('#letterfoot').hidden = false;
-  $('#sorted-by').textContent = letter.welcome ? 'Sealed at the North Pole Post Office.' : letter.voice === 'elf' ? `Written by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed at the North Pole Post Office.` : `Sorted by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed at the North Pole Post Office.`;
+  $('#sorted-by').textContent = letter.welcome ? 'Sealed and sent from North Pole Quill.' : letter.voice === 'elf' ? `Written by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed and sent from North Pole Quill.` : `Sorted by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed and sent from North Pole Quill.`;
   $('#letter-sr').textContent = `${reply.letter} Santa Claus. ${reply.ps ? 'P.S. ' + reply.ps : ''}`;
   const first = my.live || !letter.read;
   setTimeout(() => { $('#reply-seal').classList.add('on'); if (first && !reduceMotion()) { Sound.thud(); const r = $('#reply-seal').getBoundingClientRect(); FX.burst(r.left + 39, r.top + 39, 18, { colors: ['#c5372c', '#f4c463', '#fff'] }); } }, 150);
@@ -427,7 +427,7 @@ async function askMore(e) {
   btn.disabled = input.disabled = true; msg.textContent = 'Santa is thinking about that one...'; Sound.chime(1);
   let a = '';
   try {
-    const { text } = await sample(`You are writing as Santa Claus in "North Pole Post", an app where children exchange letters with Santa. A child has just read Santa's letter and asks one more question. Write the short P.P.S. Santa adds at the bottom in reply.
+    const { text } = await sample(`You are writing as Santa Claus in "North Pole Quill", an app where children exchange letters with Santa. A child has just read Santa's letter and asks one more question. Write the short P.P.S. Santa adds at the bottom in reply.
 
 SANTA'S LETTER TO THE CHILD:
 ${reply.letter.slice(0, 1200)}

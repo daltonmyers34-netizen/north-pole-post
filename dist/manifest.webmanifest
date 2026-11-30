@@ -1,6 +1,6 @@
 {
-  "name": "North Pole Post",
-  "short_name": "North Pole",
+  "name": "North Pole Quill",
+  "short_name": "NP Quill",
   "description": "Write to Santa and watch his quill write back.",
   "start_url": "./",
   "scope": "./",

@@ -253,7 +253,7 @@ function makeDownloads() {
       const a = document.createElement('a');
       const url = URL.createObjectURL(blob);
       a.href = url;
-      a.download = filename || 'north-pole-post.png';
+      a.download = filename || 'north-pole-quill.png';
       a.rel = 'noopener';
       document.body.append(a);
       a.click();

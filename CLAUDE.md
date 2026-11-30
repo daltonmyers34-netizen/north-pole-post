@@ -1,4 +1,6 @@
-# North Pole Post
+# North Pole Quill
+
+(Formerly North Pole Post. Repo name and `npp` prefixes are unchanged. The edge function accepts prompts naming either brand.)
 
 A child writes a letter to Santa (typed, drawn with finger/stylus, or a photo of a paper letter). An AI reads it and Santa's quill writes the reply stroke by stroke. Vanilla HTML/CSS/JS, no framework, no runtime dependencies.
 

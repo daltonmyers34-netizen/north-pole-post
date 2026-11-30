@@ -59,8 +59,8 @@ const Santa = (() => {
     const fmt = letter.mode === 'type' ? 'typed in the app' : letter.mode === 'draw' ? 'handwritten or drawn with a finger or stylus (image attached; ruled lines and paper color are just the page)' : 'a photo of a letter on real paper (image attached)';
     const prev = (ctx.prev || []).map((p, i) => `- ${p.date}: wishes: ${p.wishes || 'none'}; kindness missions ticked off: ${p.done || 'none'}; Santa wrote: "${p.santa}"`).join('\n');
     const opening = elfVoice
-      ? `You write as ${letter.elf || 'a workshop elf'}, one of Santa's elves at "North Pole Post", an app where a child sends a letter to Santa Claus and then watches a quill write back. Read this child's letter and write the elf's reply. You are not Santa. Mention that Santa will read the letter too.`
-      : `You write the replies for "North Pole Post", an app where a child sends a letter to Santa Claus and then watches Santa's quill write back. Read this child's letter and write Santa's reply.`;
+      ? `You write as ${letter.elf || 'a workshop elf'}, one of Santa's elves at "North Pole Quill", an app where a child sends a letter to Santa Claus and then watches a quill write back. Read this child's letter and write the elf's reply. You are not Santa. Mention that Santa will read the letter too.`
+      : `You write the replies for "North Pole Quill", an app where a child sends a letter to Santa Claus and then watches Santa's quill write back. Read this child's letter and write Santa's reply.`;
     const manner = elfVoice ? 'How the elf writes' : 'How Santa writes';
     const closing = elfVoice ? 'Your friend in the workshop,' : 'With love and jingle bells,';
     return `${opening}

@@ -1,6 +1,8 @@
-# North Pole Post
+# North Pole Quill
 
 Write to Santa. Watch his quill write back.
+
+Coming soon at [northpolequill.com](https://northpolequill.com). Live now at https://daltonmyers34-netizen.github.io/north-pole-post/. (The repo keeps its original `north-pole-post` name, and internal `npp_` prefixes stay as they are.)
 
 A child can type a letter, draw one, or photograph a paper letter. The reply is drawn stroke by stroke. Without an AI key the page still finishes, using a standby letter stored in the app.
 
@@ -66,7 +68,7 @@ Optional secrets:
 | `NPP_GLOBAL_DAILY_CAP` | Site-wide model-call cap. Default `800` |
 | `NPP_IP_SALT` | Salt for the rate-limit hash. Set a private value before launch |
 
-`https://*.github.io` is already allowed, plus localhost. Per network hash the caps are about 12 letters an hour and 40 a day, with separate room for the doodle and a P.P.S. Letter text is not written to the database or to function logs.
+`https://*.github.io`, `https://northpolequill.com` and `https://www.northpolequill.com` are already allowed, plus localhost. Per network hash the caps are about 12 letters an hour and 40 a day, with separate room for the doodle and a P.P.S. Letter text is not written to the database or to function logs.
 
 ### 4. Enable GitHub Pages
 

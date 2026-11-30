@@ -11,11 +11,15 @@ const site = /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?$/i.test(siteRaw) ? siteRaw.repl
 const ogImage = site ? site + '/og.png' : 'og.png';
 const og = [
   site ? `<meta property="og:url" content="${site}/">` : '',
-  '<meta property="og:title" content="North Pole Post">',
+  '<meta property="og:site_name" content="North Pole Quill">',
+  '<meta property="og:title" content="North Pole Quill">',
   '<meta property="og:description" content="Write a letter to Santa and watch his quill write back.">',
   '<meta property="og:type" content="website">',
   `<meta property="og:image" content="${ogImage}">`,
   '<meta name="twitter:card" content="summary_large_image">',
+  '<meta name="twitter:title" content="North Pole Quill">',
+  '<meta name="twitter:description" content="Write a letter to Santa and watch his quill write back.">',
+  `<meta name="twitter:image" content="${ogImage}">`,
 ].filter(Boolean).join('\n');
 const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js).replace('<!--OG-->', () => og);
 const dist = path.join(__dirname, 'dist');

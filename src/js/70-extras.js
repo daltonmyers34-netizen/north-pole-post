@@ -136,7 +136,7 @@ function letterPicture(letter) {
   g.strokeStyle = 'rgba(138,42,32,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, 240); g.lineTo(W - pad, 240); g.stroke();
   g.save(); g.translate(pad, top); paintDoc(g, doc, doc.strokes.length, 0); g.restore();
   sealDraw(g, pad + 70, H - 150, 62);
-  g.textAlign = 'left'; g.fillStyle = 'rgba(21,57,43,.7)'; g.font = '700 22px Nunito, Avenir, sans-serif'; g.fillText('Sealed at the North Pole Post Office', pad + 160, H - 142);
+  g.textAlign = 'left'; g.fillStyle = 'rgba(21,57,43,.7)'; g.font = '700 22px Nunito, Avenir, sans-serif'; g.fillText('Penned and sealed at North Pole Quill', pad + 160, H - 142);
   const d = new Date(letter.ts || Date.now());
   drawPostmark(g, W - 200, H - 170, 74, MON3[d.getMonth()] + ' ' + d.getDate());
   return c;
@@ -149,7 +149,7 @@ function drawPostmark(g, x, y, r, dateStr) {
   g.fillStyle = 'rgba(39,48,90,.82)'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '800 15px Nunito, Avenir, sans-serif'; g.fillText('NORTH POLE', 0, -16);
   g.font = '800 20px Nunito, Avenir, sans-serif'; g.fillText(dateStr, 0, 8);
-  g.font = '800 13px Nunito, Avenir, sans-serif'; g.fillText('AIR MAIL', 0, 30);
+  g.font = '800 13px Nunito, Avenir, sans-serif'; g.fillText('QUILL POST', 0, 30);
   g.restore();
 }
 function saveLetterPicture(letter) { offerPicture(letterPicture(letter), 'letter-from-santa.png', 'Your letter from Santa'); }
