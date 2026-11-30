@@ -156,56 +156,81 @@ Deno.serve(async (req) => {
     return out;
   };
 
+  // Relay loop. Runs as one pump started in start(), so a network read that
+  // carries no text (ping, thinking, a half event split across TCP chunks)
+  // never parks the stream: the old pull() returned without enqueuing, and the
+  // runtime never called pull() again, so letters froze mid-sentence.
+  const IDLE_MS = 30_000; // no upstream bytes for this long: give up cleanly
+  const TOTAL_MS = 110_000; // stay under the 150 s worker wall clock
+  const t0 = Date.now();
   const stream = new ReadableStream({
-    async pull(controller) {
-      try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) {
-            if (sseBuf.trim()) {
-              for (const ev of takeEvents("\n\n")) {
-                if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta" && ev.delta.text) {
-                  controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta: String(ev.delta.text) })}\n\n`));
-                } else if (ev.type === "message_delta" && ev.delta?.stop_reason === "max_tokens") truncated = true;
-                else if (ev.type === "message_delta" && ev.delta?.stop_reason === "refusal") refused = true;
-              }
-            }
-            const finalEvent = refused
-              ? { error: true, code: "refused", wipe: true }
-              : { done: true, truncated };
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify(finalEvent)}\n\n`));
-            controller.close();
-            return;
+    start(controller) {
+      let closed = false;
+      const send = (obj: unknown) => {
+        if (!closed) controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+      };
+      const finish = (obj: unknown) => {
+        if (closed) return;
+        send(obj);
+        closed = true;
+        try { controller.close(); } catch (_e) { /* already closed */ }
+        reader.cancel().catch(() => {});
+      };
+      const handle = (ev: Record<string, any>): boolean => {
+        if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta" && ev.delta.text) {
+          const piece = String(ev.delta.text);
+          sentChars += piece.length;
+          if (sentChars > 20_000) {
+            finish({ done: true, truncated: true });
+            return false;
           }
-          const events = takeEvents(decoder.decode(value, { stream: true }));
-          for (const ev of events) {
-            if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta" && ev.delta.text) {
-              const piece = String(ev.delta.text);
-              sentChars += piece.length;
-              if (sentChars > 20_000) {
-                truncated = true;
-                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true, truncated: true })}\n\n`));
-                controller.close();
-                reader.cancel().catch(() => {});
-                return;
-              }
-              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta: piece })}\n\n`));
-            } else if (ev.type === "message_delta") {
-              const stop = ev.delta?.stop_reason;
-              if (stop === "max_tokens") truncated = true;
-              if (stop === "refusal") refused = true;
-            } else if (ev.type === "error") {
-              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: true, code: "error" })}\n\n`));
-              controller.close();
+          send({ delta: piece });
+        } else if (ev.type === "message_delta") {
+          const stop = ev.delta?.stop_reason;
+          if (stop === "max_tokens") truncated = true;
+          if (stop === "refusal") refused = true;
+        } else if (ev.type === "message_stop") {
+          finish(refused ? { error: true, code: "refused", wipe: true } : { done: true, truncated });
+          return false;
+        } else if (ev.type === "error") {
+          console.error("santa stream error event");
+          finish({ error: true, code: "error" });
+          return false;
+        }
+        return true;
+      };
+      (async () => {
+        try {
+          while (!closed) {
+            const left = Math.min(IDLE_MS, TOTAL_MS - (Date.now() - t0));
+            if (left <= 0) {
+              console.error("santa stream total timeout");
+              finish({ done: true, truncated: true });
               return;
             }
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const step = await Promise.race([
+              reader.read(),
+              new Promise<"timeout">((r) => { timer = setTimeout(() => r("timeout"), left); }),
+            ]);
+            clearTimeout(timer);
+            if (step === "timeout") {
+              console.error("santa stream idle timeout");
+              finish(sentChars ? { done: true, truncated: true } : { error: true, code: "error" });
+              return;
+            }
+            if (step.done) {
+              for (const ev of takeEvents(decoder.decode() + "\n\n")) if (!handle(ev)) return;
+              finish(refused ? { error: true, code: "refused", wipe: true } : { done: true, truncated });
+              return;
+            }
+            for (const ev of takeEvents(decoder.decode(step.value, { stream: true }))) if (!handle(ev)) return;
           }
-          return;
+        } catch (_e) {
+          console.error("santa stream relay failed");
+          finish({ error: true, code: "error" });
         }
-      } catch (_e) {
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: true, code: "error" })}\n\n`));
-        controller.close();
-      }
+      })();
     },
     cancel() {
       reader.cancel().catch(() => {});
