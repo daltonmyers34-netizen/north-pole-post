@@ -2,7 +2,7 @@
 
 Write to Santa. Watch his quill write back.
 
-Coming soon at [northpolequill.com](https://northpolequill.com). Live now at https://daltonmyers34-netizen.github.io/north-pole-post/. (The repo keeps its original `north-pole-post` name, and internal `npp_` prefixes stay as they are.)
+Live at **https://northpolequill.com** (GitHub Pages custom domain; the old https://daltonmyers34-netizen.github.io/north-pole-post/ URL redirects there). (The repo keeps its original `north-pole-post` name, and internal `npp_` prefixes stay as they are.)
 
 A child can type a letter, draw one, or photograph a paper letter. The reply is drawn stroke by stroke. Without an AI key the page still finishes, using a standby letter stored in the app.
 
@@ -74,21 +74,22 @@ Optional secrets:
 
 The workflow `.github/workflows/pages.yml` runs `node build.js` and deploys `dist/` with `actions/deploy-pages` on every push to `main`.
 
-In the repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site will be at `https://daltonmyers34-netizen.github.io/north-pole-post/` unless you change the repository.
+In the repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is served at **https://northpolequill.com**; `https://daltonmyers34-netizen.github.io/north-pole-post/` redirects there.
 
-For link-preview images, set a repository variable `NPP_SITE_URL` to the public origin with no trailing slash (for example `https://daltonmyers34-netizen.github.io/north-pole-post` or `https://northpole.example`). The build then writes an absolute `og:image`. Leave it unset and the tag stays relative.
+`build.js` writes `<link rel="canonical">`, `og:url` and an absolute `og:image` for `https://northpolequill.com`. Set a repository variable `NPP_SITE_URL` (an origin with no trailing slash) to override it.
 
 ### Custom domain
 
-Do not commit a `CNAME` file until the domain is ready. When it is:
+`northpolequill.com` is registered at Porkbun and set as the Pages custom domain (`src/static/CNAME` is copied into `dist/`).
 
-1. At the DNS host, add the records GitHub documents for Pages: a `CNAME` of `<user>.github.io` for a subdomain, or the GitHub Pages A/AAAA records for an apex domain.
-2. In **Settings → Pages → Custom domain**, enter the hostname. GitHub will create the `CNAME` file for you. Add that same origin to `NPP_ALLOWED_ORIGINS` on the edge function, and set `NPP_SITE_URL` to `https://that-hostname` so previews use the right image.
-3. Relative paths keep working at the domain root. No base-href change is required.
+- DNS: four `A` records on the root (185.199.108.153, .109.153, .110.153, .111.153) and `www` as a `CNAME` to `daltonmyers34-netizen.github.io`. No Porkbun URL forward.
+- HTTPS is enforced in Pages settings once GitHub issues the certificate.
+- The `santa` edge function allows `https://northpolequill.com` and `https://www.northpolequill.com` in code. Extra origins go in `NPP_ALLOWED_ORIGINS`.
+- Relative asset paths work at the domain root. No base-href change is needed.
 
 ## What the browser stores
 
-Letters, replies, grown-up notes, and the parental-consent flag live in `localStorage` under `npp:`. A grown-up has to answer a short sum and agree before the first letter is sent. Privacy and terms are linked from the footer.
+Letters, replies, grown-up notes, and the parental-consent flag live in `localStorage` under `npp:`. On the first visit a grown-up answers a short sum and agrees before anything else. Privacy and terms are linked from the footer.
 
 ## Tests
 

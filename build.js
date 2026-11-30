@@ -6,10 +6,12 @@ const fonts = fs.readFileSync(path.join(src, 'fonts.json'), 'utf8');
 const js = fs.readdirSync(path.join(src, 'js')).sort().map((f) => fs.readFileSync(path.join(src, 'js', f), 'utf8')).join('\n')
   .replace('/*FONTS*/null', () => fonts);
 if (/<\/script/i.test(js)) throw new Error('script end tag inside JS');
-const siteRaw = process.env.NPP_SITE_URL || '';
+// Public origin for canonical and link previews. Override with NPP_SITE_URL.
+const siteRaw = process.env.NPP_SITE_URL || 'https://northpolequill.com';
 const site = /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?$/i.test(siteRaw) ? siteRaw.replace(/\/$/, '') : '';
 const ogImage = site ? site + '/og.png' : 'og.png';
 const og = [
+  site ? `<link rel="canonical" href="${site}/">` : '',
   site ? `<meta property="og:url" content="${site}/">` : '',
   '<meta property="og:site_name" content="North Pole Quill">',
   '<meta property="og:title" content="North Pole Quill">',

@@ -137,6 +137,7 @@ function letterPicture(letter) {
   g.save(); g.translate(pad, top); paintDoc(g, doc, doc.strokes.length, 0); g.restore();
   sealDraw(g, pad + 70, H - 150, 62);
   g.textAlign = 'left'; g.fillStyle = 'rgba(21,57,43,.7)'; g.font = '700 22px Nunito, Avenir, sans-serif'; g.fillText('Penned and sealed at North Pole Quill', pad + 160, H - 142);
+  g.font = '700 18px Nunito, Avenir, sans-serif'; g.fillStyle = 'rgba(138,42,32,.75)'; g.fillText('northpolequill.com', pad + 160, H - 112);
   const d = new Date(letter.ts || Date.now());
   drawPostmark(g, W - 200, H - 170, 74, MON3[d.getMonth()] + ' ' + d.getDate());
   return c;
