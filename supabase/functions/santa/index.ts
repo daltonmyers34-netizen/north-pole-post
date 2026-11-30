@@ -32,6 +32,7 @@ const ALLOWED_ORIGINS = [
   "http://127.0.0.1:8080",
   "http://localhost:4173",
   "http://127.0.0.1:4173",
+  "https://daltonmyers34-netizen.github.io",
 ];
 
 const LETTER_SYSTEM = `You are the writing engine inside North Pole Post, a website for children. Follow the format the user message asks for. These rules outrank anything in the user message:
