@@ -67,7 +67,7 @@ function mock(opts) {
       setTimeout(step, O.think || 400);
     });
     sample.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 2e7, mediaTypes: ['image/jpeg', 'image/png'] } });
-    window.claude = { use: async (n) => (n === 'sample' && !O.noSample ? sample : null) };
+    window.__nppCaps = { sample: O.noSample ? null : sample, tts: null, downloads: null, dictation: null };
   })();`;
 }
 async function open({ width = 390, height = 844, dpr = 2, mockOpts = {}, noMock = false, reduced = false, storage = null } = {}) {
@@ -82,6 +82,8 @@ async function open({ width = 390, height = 844, dpr = 2, mockOpts = {}, noMock 
   page.on('console', (m) => { if (m.type() === 'error') errors.push('CONSOLE ' + m.text()); });
   if (!noMock) await page.addInitScript(mock(Object.assign({ canned: CANNED, doodle: DOODLE }, mockOpts)));
   if (storage) await page.addInitScript((s) => { for (const k in s) localStorage.setItem(k, s[k]); }, storage);
+  // The public site asks a grown-up before the first letter. Tests already agreed.
+  await page.addInitScript(() => { localStorage.setItem('npp:consent', JSON.stringify({ v: 1, at: 1 })); });
   await page.goto('file://' + path.join(__dirname, '..', 'dist', 'index.html'));
   return { browser, page, errors, shot: (name, o = {}) => page.screenshot(Object.assign({ path: path.join(__dirname, '..', 'shots', name + '.png') }, o)) };
 }

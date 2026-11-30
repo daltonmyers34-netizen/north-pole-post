@@ -26,9 +26,11 @@ A child writes a letter to Santa (typed, drawn with finger/stylus, or a photo of
 | `src/fonts.json` | Single-stroke glyph data for EMS Allure, EMS Elfin, Hershey Script Medium |
 | `tools/fontconv.js` | Rebuilds `fonts.json` from the SVG fonts in the `hersheytext` npm package |
 
-## THE ONE THING TO CHANGE FOR A WEBSITE: the AI provider
+## Website AI provider
 
-This was built as a Claude artifact. Inside Claude, the page gets its abilities from `window.claude.use(name)`. **On a normal website `window.claude` does not exist**, so every capability resolves to `null` and Santa falls back to the standby letter. Everything goes through `Cap.get(name)` in `00-util.js`, so replacing that one object is the whole port.
+The page used to be a Claude artifact and read `window.claude.use(name)`. It is now a website. `Cap.get(name)` in `src/js/00-util.js` still hides every capability. The real implementations talk to the `santa` edge function, `speechSynthesis`, an `<a download>` link, and the Web Speech API. Tests replace them by setting `window.__nppCaps` before boot.
+
+`SANTA_CONFIG` at the top of `00-util.js` points at the function. The contract below is what that function and the browser stand-ins implement.
 
 What each capability must look like:
 
@@ -54,7 +56,9 @@ What each capability must look like:
 
 ## Status
 
-Tested in headless Chrome at phone, tablet and desktop sizes with a mock AI. **Not yet tested:** replies from a real model, a real phone or iPad, Apple Pencil pressure, audio, read-aloud, dictation, saving pictures.
+The website port lives in `supabase/functions/santa`, `supabase/migrations/20261130050000_npp_vault_and_rate_limits.sql`, and `Cap` in `src/js/00-util.js`. Deploy steps are in the README.
+
+Tested in headless Chrome at phone and tablet sizes with a mock AI. **Not yet tested:** replies from a real model against the deployed function, a real phone or iPad, Apple Pencil pressure, audio, read-aloud with a chosen system voice, dictation permission, or the service worker on HTTPS.
 
 ## Conventions
 

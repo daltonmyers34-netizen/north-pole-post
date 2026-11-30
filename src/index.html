@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>North Pole Post</title>
+<meta name="description" content="Write a letter to Santa and watch his quill write the reply, stroke by stroke.">
+<meta name="theme-color" content="#0a1533">
+<!-- Relative asset paths work at /north-pole-post/ and at a custom-domain root. Build replaces this token. -->
+<!--OG-->
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..800,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Nunito:wght@500;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -42,10 +49,19 @@
           <button class="btn btn-ghost" id="cta-mailbox" type="button"><span id="cta-mailbox-label">Open your mailbox</span></button>
         </div>
         <div class="home-facts">
-          <div class="postmark" id="countdown" aria-live="off">
+          <div class="postmark" id="countdown" role="button" tabindex="0" aria-live="off" aria-label="Sleeps until Christmas. Tap for a secret.">
             <strong id="sleeps-num">25</strong>
             <span id="sleeps-label">sleeps until Christmas</span>
           </div>
+          <button type="button" class="globe" id="snowglobe" aria-label="Snow globe. Tap to shake it.">
+            <span class="globe-glass" aria-hidden="true">
+              <i class="g-star"></i>
+              <i class="g-tree"></i>
+              <i class="g-cabin"></i>
+              <i class="g-snow"></i><i class="g-snow"></i><i class="g-snow"></i><i class="g-snow"></i><i class="g-snow"></i><i class="g-snow"></i>
+            </span>
+            <span class="globe-base" aria-hidden="true"></span>
+          </button>
           <div class="wire" id="wire">
             <span class="wire-title">From the workshop</span>
             <span class="wire-text" id="wire-text">The elves are painting toy trains.</span>
@@ -66,6 +82,14 @@
           <button role="radio" type="button" class="seg-btn" data-mode="photo" aria-checked="false" id="tab-photo">Photo</button>
         </div>
       </div>
+      <div class="who-row">
+        <span id="who-label">Who writes back?</span>
+        <div class="seg seg-small" role="radiogroup" aria-labelledby="who-label" id="who-picks">
+          <button type="button" class="seg-btn" role="radio" data-who="santa" aria-checked="true">Santa</button>
+          <button type="button" class="seg-btn" role="radio" data-who="elf" aria-checked="false">An elf</button>
+        </div>
+      </div>
+      <p class="remember" id="remember" hidden></p>
 
       <div class="desk">
         <div class="kidpaper" id="kidpaper">
@@ -151,6 +175,12 @@
         </div>
         <div class="send-status">
           <h2 id="send-title" tabindex="-1">Sealing your letter</h2>
+          <div class="flight" id="flight" aria-hidden="true">
+            <div class="flight-path"></div>
+            <div class="flight-sleigh" id="flight-sleigh">
+              <svg viewBox="0 0 64 28" width="64" height="28"><path d="M4 16c8-8 14-8 20 0h8l4-6 6 6h8" fill="none" stroke="#f4c463" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="18" r="2" fill="#f7ecd4"/><circle cx="46" cy="16" r="2.2" fill="#ff5a4a"/><path d="M8 20h40" stroke="#eef3ff" stroke-width="1.4" stroke-linecap="round"/></svg>
+            </div>
+          </div>
           <ol class="route" id="route">
             <li data-step="0">Up the chimney</li>
             <li data-step="1">Through the northern lights</li>
@@ -225,7 +255,7 @@
           <div class="after-small">
             <button class="linkbtn" id="btn-style" type="button">Switch to easy-read writing</button>
             <button class="linkbtn" id="btn-replay" type="button">Watch Santa write it again</button>
-            <button class="linkbtn" id="btn-save" type="button">Save the letter as a picture</button>
+            <button class="linkbtn" id="btn-save" type="button">Save a keepsake</button>
             <button class="linkbtn" id="btn-yours" type="button">See your letter</button>
             <button class="linkbtn" data-home type="button">Back to the start</button>
           </div>
@@ -282,6 +312,41 @@
         </article>
         <div class="after-actions"><button class="btn btn-ghost" data-home type="button">Back to the start</button></div>
       </div>
+    </section>
+
+    <!-- PRIVACY -->
+    <section class="view" id="v-privacy" data-view="privacy" hidden>
+      <article class="legal">
+        <h2 tabindex="-1">Privacy policy</h2>
+        <p>North Pole Post is a website from GHDM LLC. It is a place for a child to write to Santa and watch a reply being written. This page is for grown-ups.</p>
+        <h3>What a child can send</h3>
+        <p>A letter typed in the page, a drawing, a photo of a paper letter, and a first name. Please do not include a last name, address, school, phone number, or any other contact detail. Santa's reply is written so that it does not ask for those.</p>
+        <h3>Where a letter goes</h3>
+        <p>When a letter is sent, the words and any picture are sent to Anthropic, the company that makes Claude, so the model can write Santa's reply. Anthropic processes that content under its own terms. We use the reply to draw the handwriting on this device, and then we do not keep a copy.</p>
+        <h3>What we store</h3>
+        <p>We do not store letter text, pictures, names, or replies on our servers. The only server record is a short-lived counter used to limit how many letters one connection can send. That counter is keyed by a one-way hash of the network address, not by the address itself, and old counters are deleted after a few days. There is also a site-wide daily cap so the service cannot run away. We do not log what a letter says.</p>
+        <p>On this device, letters, replies, grown-up notes, settings, and the record that a grown-up agreed are kept in the browser's localStorage. They stay in this browser until you clear the site's data. They are not an account, and they do not follow the child to another device.</p>
+        <h3>Grown-up agreement</h3>
+        <p>Before the first letter is sent, a parent or guardian confirms they are the grown-up, answers a simple question, and agrees to this policy and the terms. Looking around the page, finding elves, and opening the calendar do not send anything to the AI.</p>
+        <h3>Children</h3>
+        <p>This site is meant to be used with a grown-up. It is built to collect as little as possible. We do not show ads, and we do not sell information.</p>
+        <h3>Contact</h3>
+        <p>Questions about this site go to the site owner, GHDM LLC, through the North Pole Post project page on GitHub.</p>
+        <p class="legal-back"><button type="button" class="btn btn-wax" id="privacy-return" hidden>Back to the grown-up question</button> <button type="button" class="btn btn-ghost" data-home>Back to the start</button></p>
+      </article>
+    </section>
+
+    <!-- TERMS -->
+    <section class="view" id="v-terms" data-view="terms" hidden>
+      <article class="legal">
+        <h2 tabindex="-1">Terms</h2>
+        <p>North Pole Post is run by GHDM LLC for fun. A reply is written by an AI model playing Santa or a workshop elf. It is a story, not a promise from Santa, and not a promise that any gift will arrive.</p>
+        <p>The model can misunderstand a drawing or miss a detail. A grown-up should read the reply, and should read any note that begins with "HEADS UP". Those notes are there so a caring conversation can happen at home. The site is not a counselor, a doctor, or an emergency service.</p>
+        <p>Do not send last names, addresses, school names, phone numbers, or photos of people. Do not use the site to harm anyone or to ask the model to break its rules. We may refuse a letter, or slow a connection down, when the limits or the safety checks say so.</p>
+        <p>The handwriting, pictures, and sounds are part of the experience on this device. Letters saved here can be deleted in the grown-ups area, or by clearing this browser's data.</p>
+        <p>The site is provided as it is. GHDM LLC is not liable for what the model writes, for a lost letter on a device, or for time the service is unavailable. If you do not agree, do not send a letter. A grown-up can contact GHDM LLC through the North Pole Post project page on GitHub.</p>
+        <p class="legal-back"><button type="button" class="btn btn-wax" id="terms-return" hidden>Back to the grown-up question</button> <button type="button" class="btn btn-ghost" data-home>Back to the start</button></p>
+      </article>
     </section>
 
     <!-- GROWN-UPS -->
@@ -360,8 +425,8 @@
 
           <section class="panel">
             <h3>How it works</h3>
-            <p>When a letter is sent, its words and any drawing or photo go to Claude, an AI model made by Anthropic, which reads it and writes Santa's reply. Santa never promises specific presents, never asks for personal details, and answers hard subjects gently. If a letter mentions something worth a conversation, you will see a heads-up beside it under Letters.</p>
-            <p>Letters, replies and your notes are saved in this browser on this device only. Clearing the browser's data removes them.</p>
+            <p>When a letter is sent, its words and any drawing or photo go to Claude, an AI model made by Anthropic, which reads it and writes the reply. Santa never promises specific presents, never asks for personal details, and answers hard subjects gently. If a letter mentions something worth a conversation, you will see a heads-up beside it under Letters.</p>
+            <p>Letters, replies and your notes are saved in this browser on this device only. They are not stored on our servers. Clearing the browser's data removes them. The <a href="#privacy" id="grown-privacy">privacy policy</a> and <a href="#terms" id="grown-terms">terms</a> explain the rest.</p>
             <p id="ai-status" class="saved"></p>
             <p class="credits">Santa's handwriting is drawn from the EMS Allure and EMS Elfin single-line fonts (SIL Open Font License) and Hershey Script.</p>
           </section>
@@ -370,6 +435,30 @@
       </div>
     </section>
   </main>
+  <footer class="sitefoot">
+    <a href="#privacy" id="link-privacy">Privacy</a>
+    <a href="#terms" id="link-terms">Terms</a>
+    <span>A GHDM LLC site</span>
+  </footer>
+</div>
+
+<div class="modal" id="consent" hidden role="dialog" aria-modal="true" aria-labelledby="consent-title">
+  <div class="modal-card">
+    <h3 id="consent-title">A grown-up says yes</h3>
+    <p>Before the first letter goes to Santa, a parent or guardian needs to agree. Looking around, finding elves, and opening the calendar do not need this.</p>
+    <p>The letter and any picture are sent to an AI service to write the reply. They are saved on this device. Our server keeps only a short counter so one connection cannot send too many letters. It does not keep the letter.</p>
+    <p class="consent-links"><button type="button" class="linkbtn" id="consent-read-privacy">Read the privacy policy</button><button type="button" class="linkbtn" id="consent-read-terms">Read the terms</button></p>
+    <form id="consent-form" class="consent-form">
+      <label for="consent-answer" id="consent-q">What is 12 plus 20?</label>
+      <input id="consent-answer" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="consent-msg">
+      <label class="check"><input type="checkbox" id="consent-check"> I am the parent or guardian, and I agree to the privacy policy and the terms.</label>
+      <p class="formmsg" id="consent-msg" role="status"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="consent-no">Not now</button>
+        <button type="submit" class="btn btn-wax">I agree</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">

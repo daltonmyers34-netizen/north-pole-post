@@ -11,6 +11,8 @@ const { open } = require('./harness');
     await p.waitForTimeout(9000); await t.shot(tag + '-2');
     if (tag === 'lens-t') { await p.click('#btn-lens'); await p.waitForTimeout(600); await t.shot(tag + '-3'); await p.click('#btn-lens'); }
     await p.waitForSelector('#after:not([hidden])', { timeout: 240000 });
+    const calls = await p.evaluate(() => (window.__calls || []).length);
+    if (!calls) throw new Error('mock sample was not used');
     console.log(tag, 'writing took', ((Date.now() - t0) / 1000).toFixed(1), 's', 'errors', t.errors, 'scrollW', await p.evaluate(() => document.documentElement.scrollWidth));
     await p.waitForTimeout(800); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await t.shot(tag + '-done');
     await t.browser.close();

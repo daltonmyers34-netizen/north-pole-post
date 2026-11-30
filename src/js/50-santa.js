@@ -55,9 +55,15 @@ const Santa = (() => {
   function prompt(letter, ctx) {
     const [a, b] = WORDS[S.settings.len] || WORDS.medium;
     const now = new Date(), days = sleepsUntilChristmas(now);
+    const elfVoice = letter.voice === 'elf';
     const fmt = letter.mode === 'type' ? 'typed in the app' : letter.mode === 'draw' ? 'handwritten or drawn with a finger or stylus (image attached; ruled lines and paper color are just the page)' : 'a photo of a letter on real paper (image attached)';
     const prev = (ctx.prev || []).map((p, i) => `- ${p.date}: wishes: ${p.wishes || 'none'}; kindness missions ticked off: ${p.done || 'none'}; Santa wrote: "${p.santa}"`).join('\n');
-    return `You write the replies for "North Pole Post", an app where a child sends a letter to Santa Claus and then watches Santa's quill write back. Read this child's letter and write Santa's reply.
+    const opening = elfVoice
+      ? `You write as ${letter.elf || 'a workshop elf'}, one of Santa's elves at "North Pole Post", an app where a child sends a letter to Santa Claus and then watches a quill write back. Read this child's letter and write the elf's reply. You are not Santa. Mention that Santa will read the letter too.`
+      : `You write the replies for "North Pole Post", an app where a child sends a letter to Santa Claus and then watches Santa's quill write back. Read this child's letter and write Santa's reply.`;
+    const manner = elfVoice ? 'How the elf writes' : 'How Santa writes';
+    const closing = elfVoice ? 'Your friend in the workshop,' : 'With love and jingle bells,';
+    return `${opening}
 
 TODAY: ${now.toDateString()}. Sleeps until Christmas: ${days}.
 NAME TYPED IN THE APP (may be blank): ${letter.from || ''}
@@ -67,7 +73,7 @@ ${ctx.notes ? 'PRIVATE NOTES FROM THE CHILD\'S GROWN-UP (things Santa simply kno
 ${ctx.avoid ? 'THE GROWN-UP ASKS SANTA NOT TO PROMISE OR ENCOURAGE: ' + ctx.avoid.slice(0, 200) : ''}
 ${prev ? 'EARLIER LETTERS FROM THIS FAMILY (Santa remembers them; mention only if it fits):\n' + prev : ''}
 
-How Santa writes:
+${manner}:
 - Warm, twinkly, a little funny, and clearly written by someone who read THIS letter. Mention specific things from it: wishes, questions, names, and drawings. Say what you see in a drawing kindly; if you cannot tell what it is, admire the colors and lines rather than guessing wrong.
 - Answer every question the child asked.
 - Add one small, fresh detail of life at the North Pole (elves, reindeer, Mrs. Claus, the workshop). Avoid cliches.
@@ -94,7 +100,7 @@ transcript: <the words of the letter on one line; describe any drawing in [squar
 @@DRAW
 <2 to 5 English words naming one simple object from this letter that Santa doodles at the bottom, for example: a red bicycle>
 @@LETTER
-<The letter body. Begin with the greeting line, like "Dear Mia," with no quotation marks. Two to four short paragraphs with a blank line between them. Finish with a closing line such as: With love and jingle bells,   Do NOT write a signature; the app signs it.>
+<The letter body. Begin with the greeting line, like "Dear Mia," with no quotation marks. Two to four short paragraphs with a blank line between them. Finish with a closing line such as: ${closing}   Do NOT write a signature; the app signs it.>
 @@PS
 <one short playful sentence for a P.S., without writing "P.S.">
 @@MISSIONS

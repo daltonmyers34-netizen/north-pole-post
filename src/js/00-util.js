@@ -1,4 +1,14 @@
 'use strict';
+/* Point this at the deployed santa edge function.
+   SANTA_ANON_KEY is the project publishable (or legacy anon) key.
+   Leave it blank if the function is deployed with verify_jwt = false
+   and the gateway does not require a key. Never put a secret key here. */
+const SANTA_CONFIG = {
+  SANTA_API_URL: 'https://vgvasceikrpoflzaxgny.supabase.co/functions/v1/santa',
+  SANTA_ANON_KEY: '',
+};
+const CONSENT_V = 1;
+
 /* ---------- tiny helpers ---------- */
 if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) { // older Safari
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -94,15 +104,217 @@ function modal({ title, body, actions }) {
   });
 }
 
-/* Capabilities from the Claude viewer. Every one may be absent. */
+/* A grown-up check: two-digit add/subtract, or one single-digit multiplication. */
+function grownUpQuestion() {
+  const roll = Math.random();
+  if (roll < 0.4) {
+    const a = 12 + Math.floor(Math.random() * 38), b = 12 + Math.floor(Math.random() * 38);
+    return { q: `What is ${a} plus ${b}?`, a: a + b };
+  }
+  if (roll < 0.75) {
+    const b = 11 + Math.floor(Math.random() * 19);
+    const a = b + 12 + Math.floor(Math.random() * 40);
+    return { q: `What is ${a} minus ${b}?`, a: a - b };
+  }
+  const a = 3 + Math.floor(Math.random() * 7), b = 3 + Math.floor(Math.random() * 7);
+  return { q: `What is ${a} times ${b}?`, a: a * b };
+}
+function consentOk() {
+  const c = store.get('consent', null);
+  return !!(c && c.v === CONSENT_V);
+}
+
+/* Capabilities. Tests may set window.__nppCaps before boot. Otherwise the page talks to SANTA_CONFIG. */
+function capFail(code, message, text) {
+  const err = new Error(message || code);
+  err.code = code;
+  if (text) err.text = text;
+  return err;
+}
+function sampleKind(prompt) {
+  const p = String(prompt || '');
+  if (/pen doodle/.test(p)) return 'doodle';
+  if (/short P\.P\.S\./.test(p)) return 'pps';
+  return 'letter';
+}
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => { const s = String(r.result || ''), i = s.indexOf(','); resolve(i >= 0 ? s.slice(i + 1) : s); };
+    r.onerror = () => reject(capFail('image_rejected'));
+    r.readAsDataURL(blob);
+  });
+}
+function makeSample() {
+  const url = SANTA_CONFIG.SANTA_API_URL;
+  if (!url) return null;
+  async function sample(prompt, opts = {}) {
+    const images = [];
+    if (opts.images && opts.images.length) {
+      for (const blob of opts.images) images.push(await blobToBase64(blob));
+    }
+    const headers = { 'Content-Type': 'application/json', Accept: 'text/event-stream' };
+    const key = SANTA_CONFIG.SANTA_ANON_KEY;
+    if (key) {
+      headers.apikey = key;
+      // Legacy anon keys are JWTs. New publishable keys are not, and must not be sent as Bearer.
+      if (key.split('.').length === 3) headers.Authorization = 'Bearer ' + key;
+    }
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ prompt: String(prompt || ''), modelTier: opts.modelTier === 'default' ? 'default' : 'quick', images, kind: sampleKind(prompt) }),
+        signal: opts.signal,
+      });
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+      throw capFail('error');
+    }
+    const ctype = res.headers.get('content-type') || '';
+    if (!res.ok && ctype.indexOf('text/event-stream') === -1) {
+      let code = res.status === 429 ? 'rate_limited' : 'error';
+      try { const j = await res.json(); if (j && j.code) code = j.code; } catch (e2) {}
+      throw capFail(code);
+    }
+    if (!res.ok || !res.body || !res.body.getReader) throw capFail(res.status === 429 ? 'rate_limited' : 'error');
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', text = '', truncated = false;
+    while (true) {
+      const step = await reader.read();
+      if (step.done) break;
+      buf += dec.decode(step.value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        const block = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        const dataLine = block.split('\n').filter((l) => l.indexOf('data:') === 0).map((l) => l.slice(5).trim()).join('\n');
+        if (!dataLine) continue;
+        let data;
+        try { data = JSON.parse(dataLine); } catch (e3) { continue; }
+        if (data.error) throw capFail(data.code || 'error', data.code, data.wipe ? '' : text);
+        if (data.delta) { text += data.delta; if (opts.onText) opts.onText({ text }); }
+        if (data.done) truncated = !!data.truncated;
+      }
+    }
+    return { text, truncated };
+  }
+  sample.limits = async () => ({ images: { maxCount: 1, maxInputBytes: 1500000, mediaTypes: ['image/jpeg'] } });
+  return sample;
+}
+function voiceScore(v) {
+  const n = ((v.name || '') + ' ' + (v.lang || '')).toLowerCase();
+  let s = 0;
+  if (/^en\b|en-/.test((v.lang || '').toLowerCase())) s += 3;
+  if (/en-gb|en-uk|uk english|british/.test(n)) s += 4;
+  if (/daniel|arthur|grandpa|santa|rishi|fred|geraint|male|david/.test(n)) s += 6;
+  if (/google uk english male|microsoft george|microsoft ryan/.test(n)) s += 3;
+  if (/child|samantha|victoria|karen|moira|fiona|female/.test(n)) s -= 2;
+  if (v.localService) s += 1;
+  return s;
+}
+function makeTts() {
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return null;
+  let picked = null;
+  const choose = () => {
+    const voices = speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    picked = voices.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+    return picked;
+  };
+  try { speechSynthesis.addEventListener('voiceschanged', choose); } catch (e) {}
+  choose();
+  return {
+    stop() { try { speechSynthesis.cancel(); } catch (e) {} },
+    speak(text, opts) {
+      return new Promise((resolve) => {
+        try {
+          const u = new SpeechSynthesisUtterance(String(text || '').slice(0, 1950));
+          const voice = picked || choose();
+          if (voice) u.voice = voice;
+          u.rate = (opts && opts.rate) || 0.9;
+          u.pitch = 0.82;
+          u.onend = () => resolve();
+          u.onerror = () => resolve();
+          speechSynthesis.cancel();
+          speechSynthesis.speak(u);
+        } catch (e) { resolve(); }
+      });
+    },
+  };
+}
+function makeDownloads() {
+  return {
+    async save({ filename, data }) {
+      const blob = data instanceof Blob ? data : new Blob([data]);
+      const a = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = filename || 'north-pole-post.png';
+      a.rel = 'noopener';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2500);
+    },
+  };
+}
+function makeDictation() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  let rec = null, finalCb = () => {}, partialCb = () => {}, stateCb = () => {};
+  const emit = (state) => { try { stateCb({ state }); } catch (e) {} };
+  return {
+    onFinal(cb) { finalCb = cb || finalCb; },
+    onPartial(cb) { partialCb = cb || partialCb; },
+    onState(cb) { stateCb = cb || stateCb; },
+    start() {
+      return new Promise((resolve, reject) => {
+        try {
+          rec = new SR();
+          rec.lang = (navigator.language || 'en-US');
+          rec.interimResults = true;
+          rec.continuous = false;
+          rec.onresult = (ev) => {
+            let finalText = '', partial = '';
+            for (let i = ev.resultIndex; i < ev.results.length; i++) {
+              const piece = ev.results[i][0] ? ev.results[i][0].transcript : '';
+              if (ev.results[i].isFinal) finalText += piece; else partial += piece;
+            }
+            if (partial) partialCb({ text: partial });
+            if (finalText) finalCb({ text: finalText });
+          };
+          rec.onerror = (ev) => {
+            emit('idle');
+            const denied = ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed');
+            if (denied) reject(capFail('not_granted'));
+          };
+          rec.onend = () => emit('idle');
+          rec.onstart = () => emit('listening');
+          rec.start();
+          resolve();
+        } catch (e) {
+          reject(capFail('not_granted'));
+        }
+      });
+    },
+    stop() { try { if (rec) rec.stop(); } catch (e) {} return Promise.resolve(); },
+  };
+}
+function resolveCap(name) {
+  const mock = window.__nppCaps;
+  if (mock && Object.prototype.hasOwnProperty.call(mock, name)) return mock[name];
+  if (name === 'sample') return makeSample();
+  if (name === 'tts') return makeTts();
+  if (name === 'downloads') return makeDownloads();
+  if (name === 'dictation') return makeDictation();
+  return null;
+}
 const Cap = {
   _c: {},
   get(name) {
-    if (!this._c[name]) {
-      this._c[name] = (window.claude && typeof window.claude.use === 'function')
-        ? Promise.resolve().then(() => window.claude.use(name)).catch(() => null)
-        : Promise.resolve(null);
-    }
+    if (!this._c[name]) this._c[name] = Promise.resolve().then(() => resolveCap(name));
     return this._c[name];
   },
 };

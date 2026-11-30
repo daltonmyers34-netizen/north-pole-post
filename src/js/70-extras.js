@@ -118,19 +118,39 @@ function letterPicture(letter) {
   const reply = letter.reply, W = 1200, pad = 120, hand = S.settings.hand === 'print' ? 'print' : 'script', size = 46;
   const doc = new InkDoc({ width: W - pad * 2, seed: letter.seed || 5, left: 2, right: 4 });
   doc.text({ text: dateLine(letter.ts), hand: 'print', size: size * 0.6, align: 'right', color: INK_SOFT });
-  const my = { doc, size, w: W - pad * 2, hand, body: doc.text({ hand, size, gap: size * 0.55, color: INK }) };
+  const my = { doc, size, w: W - pad * 2, hand, letter, body: doc.text({ hand, size, gap: size * 0.55, color: INK }) };
   doc.append(my.body, reply.letter); signReplyDoc(my); closeReplyDoc(my, reply, reply.polys);
   const top = 300, H = Math.ceil(top + doc.height + 250);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   paperFill(g, W, H);
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(22, 22, W - 44, H - 44); g.clip('evenodd');
+  for (let i = -H, n = 0; i < W + H; i += 28, n++) { g.fillStyle = n % 2 ? '#1d5a45' : '#c5372c'; g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 14, 0); g.lineTo(i + 14 - H, H); g.lineTo(i - H, H); g.fill(); }
+  g.restore();
   g.strokeStyle = '#b08332'; g.lineWidth = 3; g.strokeRect(36, 36, W - 72, H - 72); g.lineWidth = 1.2; g.strokeRect(46, 46, W - 92, H - 92);
-  g.textAlign = 'center'; g.fillStyle = INK_RED; g.font = 'italic 600 64px Fraunces, Georgia, serif'; g.fillText('Santa Claus', W / 2, 160);
+  const fromName = letter.voice === 'elf' ? (letter.elf || 'A North Pole elf') : 'Santa Claus';
+  g.textAlign = 'center'; g.fillStyle = INK_RED; let nameSize = letter.voice === 'elf' ? 48 : 64;
+  g.font = `italic 600 ${nameSize}px Fraunces, Georgia, serif`;
+  while (g.measureText(fromName).width > W - 280 && nameSize > 28) { nameSize -= 2; g.font = `italic 600 ${nameSize}px Fraunces, Georgia, serif`; }
+  g.fillText(fromName, W / 2, 160);
   g.font = '700 24px Nunito, Avenir, sans-serif'; g.fillStyle = 'rgba(138,42,32,.85)'; g.fillText('1 Reindeer Lane, North Pole H0H 0H0', W / 2, 204);
   g.strokeStyle = 'rgba(138,42,32,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, 240); g.lineTo(W - pad, 240); g.stroke();
   g.save(); g.translate(pad, top); paintDoc(g, doc, doc.strokes.length, 0); g.restore();
   sealDraw(g, pad + 70, H - 150, 62);
   g.textAlign = 'left'; g.fillStyle = 'rgba(21,57,43,.7)'; g.font = '700 22px Nunito, Avenir, sans-serif'; g.fillText('Sealed at the North Pole Post Office', pad + 160, H - 142);
+  const d = new Date(letter.ts || Date.now());
+  drawPostmark(g, W - 200, H - 170, 74, MON3[d.getMonth()] + ' ' + d.getDate());
   return c;
+}
+function drawPostmark(g, x, y, r, dateStr) {
+  g.save(); g.translate(x, y); g.rotate(-0.18);
+  g.strokeStyle = 'rgba(39,48,90,.75)'; g.lineWidth = 3;
+  g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke();
+  g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, r * 0.78, 0, TAU); g.stroke();
+  g.fillStyle = 'rgba(39,48,90,.82)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '800 15px Nunito, Avenir, sans-serif'; g.fillText('NORTH POLE', 0, -16);
+  g.font = '800 20px Nunito, Avenir, sans-serif'; g.fillText(dateStr, 0, 8);
+  g.font = '800 13px Nunito, Avenir, sans-serif'; g.fillText('AIR MAIL', 0, 30);
+  g.restore();
 }
 function saveLetterPicture(letter) { offerPicture(letterPicture(letter), 'letter-from-santa.png', 'Your letter from Santa'); }
 
@@ -158,7 +178,7 @@ function openMailbox() {
 let gateAnswer = 0;
 function openGrown() {
   show('grown');
-  if (!openGrown.ok) { const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4); gateAnswer = a * b; $('#gate-q').textContent = `What is ${a} times ${b}?`; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate').hidden = false; $('#grown').hidden = true; }
+  if (!openGrown.ok) { const q = grownUpQuestion(); gateAnswer = q.a; $('#gate-q').textContent = q.q; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate').hidden = false; $('#grown').hidden = true; }
   else renderGrown();
 }
 function syncSettings() {
@@ -189,7 +209,7 @@ function renderGrown() {
       ]),
     ]));
   }
-  Cap.get('sample').then((s) => { $('#ai-status').textContent = s ? 'Santa\'s AI helper is connected in this view.' : 'Santa\'s AI helper is not available in this view, so replies fall back to a standby letter. Open the page inside Claude to get real replies.'; });
+  Cap.get('sample').then((s) => { $('#ai-status').textContent = s ? 'Santa\'s helper is connected. A letter is sent to Claude, an AI made by Anthropic, to write the reply, then it comes straight back. The letter is not saved on our server.' : 'Santa\'s helper is not connected, so replies fall back to a standby letter.'; });
 }
 function initExtras() {
   $('#gate-form').addEventListener('submit', (e) => { e.preventDefault(); if (parseInt($('#gate-answer').value, 10) === gateAnswer) { openGrown.ok = true; renderGrown(); } else { $('#gate-msg').textContent = 'Not quite. Try again.'; $('#gate-answer').select(); } });
@@ -207,6 +227,12 @@ function initExtras() {
 }
 
 /* ---------- boot (keeps an unsent draft across a republish) ---------- */
-function boot(state) { initApp(); if (state && typeof state.draft === 'string' && state.draft.length > 14) $('#letter-text').value = state.draft; }
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  const host = location.hostname;
+  if (location.protocol !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') return;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+function boot(state) { initApp(); registerSW(); if (state && typeof state.draft === 'string' && state.draft.length > 14) $('#letter-text').value = state.draft; }
 try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ draft: $('#letter-text').value })); } catch (e) {}
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot); else boot((window.claude && window.claude.hot && window.claude.hot.data) || {});

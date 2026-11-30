@@ -23,7 +23,9 @@ const [,, W = '820', H = '1180', tag = 't'] = process.argv;
   await p.waitForSelector('#after:not([hidden])', { timeout: 180000 });
   console.log('writing took', ((Date.now() - t0) / 1000).toFixed(1), 's');
   await p.waitForTimeout(1200); await t.shot(tag + '-reply-done', { fullPage: true });
-  console.log('calls', await p.evaluate(() => window.__calls.map((c) => [c.tier, c.images, c.input.length])));
+  const calls = await p.evaluate(() => window.__calls.map((c) => [c.tier, c.images, c.input.length]));
+  console.log('calls', calls);
+  if (!calls.length) throw new Error('mock sample was not used');
   // nice list
   await p.click('#btn-list'); await p.waitForTimeout(2500); await t.shot(tag + '-list-1');
   await p.waitForSelector('#cert-wrap:not([hidden])', { timeout: 20000 }); await p.waitForTimeout(800); await t.shot(tag + '-list-2', { fullPage: true });
@@ -31,7 +33,10 @@ const [,, W = '820', H = '1180', tag = 't'] = process.argv;
   await p.click('#btn-mailbox'); await p.waitForTimeout(900); await t.shot(tag + '-mailbox');
   // grown-ups
   await p.click('#btn-home'); await p.waitForTimeout(600); await p.click('#btn-grown'); await p.waitForTimeout(500);
-  const q = await p.textContent('#gate-q'); const m = /(\d+) times (\d+)/.exec(q); await p.fill('#gate-answer', String(m[1] * m[2])); await p.click('#gate-form button'); await p.waitForTimeout(600);
+  const q = await p.textContent('#gate-q');
+  const m = /(\d+)\s+(times|plus|minus)\s+(\d+)/.exec(q);
+  const ans = m[2] === 'times' ? m[1] * m[3] : m[2] === 'plus' ? +m[1] + +m[3] : m[1] - m[3];
+  await p.fill('#gate-answer', String(ans)); await p.click('#gate-form button'); await p.waitForTimeout(600);
   await t.shot(tag + '-grown', { fullPage: true });
   console.log('scrollW', await p.evaluate(() => document.documentElement.scrollWidth), 'errors', t.errors);
   await t.browser.close();

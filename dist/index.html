@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>North Pole Post</title>
+<meta name="description" content="Write a letter to Santa and watch his quill write the reply, stroke by stroke.">
+<meta name="theme-color" content="#0a1533">
+<!-- Relative asset paths work at /north-pole-post/ and at a custom-domain root. Build replaces this token. -->
+<meta property="og:title" content="North Pole Post">
+<meta property="og:description" content="Write a letter to Santa and watch his quill write back.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..800,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Nunito:wght@500;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -112,7 +123,7 @@ p { margin: 0; }
 .hero-script canvas { position: absolute; left: 0; top: 0; filter: drop-shadow(0 0 14px rgba(244,196,99,.35)) drop-shadow(0 2px 2px rgba(5,10,30,.6)); }
 .lede { font-size: 1.08rem; color: var(--snow); max-width: 34em; text-shadow: 0 1px 12px rgba(10,21,51,.9); }
 .home-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.home-facts { display: flex; gap: 16px; align-items: center; margin-top: 6px; }
+.home-facts { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 6px; }
 .postmark { width: 128px; height: 128px; flex: none; border-radius: 50%; border: 2px solid var(--gold); outline: 1.5px dashed rgba(244,196,99,.6); outline-offset: 5px; margin: 7px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--gold); transform: rotate(-7deg); background: rgba(10,21,51,.45); backdrop-filter: blur(4px); }
 .postmark strong { font-family: var(--font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1; font-size: 2.7rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
 .postmark span { font-size: .78rem; font-weight: 800; line-height: 1.15; max-width: 92px; }
@@ -334,7 +345,7 @@ p { margin: 0; }
 .gate, .grown { display: flex; flex-direction: column; gap: 16px; }
 .gate-form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .gate-form label { font-weight: 800; font-size: 1.1rem; }
-.gate-form input { width: 96px; min-height: 54px; border-radius: 12px; border: 2px solid rgba(238,243,255,.5); background: rgba(10,21,51,.6); color: var(--snow); font: inherit; font-size: 1.4rem; text-align: center; }
+.gate-form input { width: 120px; min-height: 54px; border-radius: 12px; border: 2px solid rgba(238,243,255,.5); background: rgba(10,21,51,.6); color: var(--snow); font: inherit; font-size: 1.4rem; text-align: center; }
 .panel { background: rgba(10,21,51,.78); border: 1.5px solid rgba(238,243,255,.18); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 10px; backdrop-filter: blur(8px); }
 .panel p { color: var(--snow-dim); font-size: .97rem; max-width: 62ch; }
 .panel label { font-weight: 800; margin-top: 4px; }
@@ -387,6 +398,59 @@ p { margin: 0; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
+/* snow globe */
+.postmark { cursor: pointer; }
+.postmark.spin { animation: postspin .7s ease; }
+@keyframes postspin { 40% { transform: rotate(14deg) scale(1.08); } 100% { transform: rotate(-7deg); } }
+.globe { width: 104px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; flex: none; }
+.globe-glass { position: relative; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; border: 3px solid rgba(255,255,255,.75); background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(120,170,220,.25) 42%, rgba(10,21,51,.15) 70%); box-shadow: inset 0 -12px 16px rgba(10,21,51,.25), 0 8px 18px rgba(0,0,0,.35); }
+.globe.shake .globe-glass { animation: globeshake .7s ease; }
+@keyframes globeshake { 20% { transform: rotate(-8deg); } 40% { transform: rotate(7deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(3deg); } }
+.g-star { position: absolute; top: 14px; left: 42px; width: 8px; height: 8px; background: var(--gold); transform: rotate(45deg); box-shadow: 0 0 8px var(--gold); }
+.g-tree { position: absolute; left: 16px; bottom: 22px; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 26px solid #1d8a63; }
+.g-tree::after { content: ''; position: absolute; left: -3px; top: 22px; width: 6px; height: 8px; background: #6b3a22; }
+.g-cabin { position: absolute; right: 16px; bottom: 20px; width: 26px; height: 16px; background: #8f1f18; }
+.g-cabin::before { content: ''; position: absolute; top: -12px; left: -4px; border-left: 17px solid transparent; border-right: 17px solid transparent; border-bottom: 14px solid var(--gold); }
+.g-snow { position: absolute; top: -6px; width: 4px; height: 4px; border-radius: 50%; background: #fff; animation: snowfall 2.8s linear infinite; }
+.g-snow:nth-child(4) { left: 12%; animation-duration: 2.4s; }
+.g-snow:nth-child(5) { left: 30%; animation-duration: 3.1s; animation-delay: .4s; }
+.g-snow:nth-child(6) { left: 48%; animation-duration: 2.6s; animation-delay: .8s; }
+.g-snow:nth-child(7) { left: 66%; animation-duration: 3.3s; animation-delay: .2s; }
+.g-snow:nth-child(8) { left: 80%; animation-duration: 2.2s; animation-delay: 1s; }
+.g-snow:nth-child(9) { left: 22%; animation-duration: 2.9s; animation-delay: 1.3s; }
+@keyframes snowfall { from { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } to { transform: translateY(100px); opacity: .2; } }
+.globe-base { width: 58px; height: 14px; margin-top: -4px; border-radius: 0 0 12px 12px; background: linear-gradient(#8a5a32, #3a2412); box-shadow: 0 6px 10px rgba(0,0,0,.35); }
+
+.who-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; max-width: 720px; width: 100%; margin: 0 auto 8px; font-weight: 800; }
+.remember { max-width: 720px; width: 100%; margin: 0 auto 8px; color: var(--gold); font-weight: 800; }
+
+.flight { position: relative; height: 46px; margin: 0 4px; overflow: hidden; }
+.flight-path { position: absolute; left: 8%; right: 6%; top: 24px; border-top: 2px dashed rgba(244,196,99,.75); }
+.flight-sleigh { position: absolute; top: 4px; left: 4%; width: 64px; height: 28px; transition: left 1.1s cubic-bezier(.4,0,.2,1); filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+
+.legal { max-width: 68ch; display: flex; flex-direction: column; gap: 12px; }
+.legal p, .legal li { color: var(--snow); max-width: 68ch; }
+.legal h3 { margin-top: 8px; }
+.legal a { color: var(--gold); }
+.legal-back { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.sitefoot { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: center; padding: 6px 16px 28px; color: var(--snow-dim); font-size: .88rem; font-weight: 800; }
+.sitefoot a { color: var(--snow); }
+.consent-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.consent-form { display: flex; flex-direction: column; gap: 12px; }
+.consent-form input[type="checkbox"] { width: 22px; height: 22px; }
+#consent-answer { width: 120px; min-height: 54px; border-radius: 12px; border: 2px solid rgba(238,243,255,.5); background: rgba(10,21,51,.6); color: var(--snow); font: inherit; font-size: 1.4rem; text-align: center; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 800; }
+.panel a { color: var(--gold); }
+@media (max-width: 520px) {
+  .globe, .globe-glass { width: 84px; }
+  .globe-glass { height: 84px; }
+  .kidpaper-inner { max-height: 230px; }
+  /* The send bar stays in the page flow so it cannot cover the idea chips. */
+  .sendrow { position: static; margin-bottom: 8px; }
+  /* Keep the seal button on screen; the footer returns on every other view. */
+  body:has(#v-write:not([hidden])) .sitefoot { display: none; }
+}
+
 </style>
 </head>
 <body>
@@ -420,10 +484,19 @@ p { margin: 0; }
           <button class="btn btn-ghost" id="cta-mailbox" type="button"><span id="cta-mailbox-label">Open your mailbox</span></button>
         </div>
         <div class="home-facts">
-          <div class="postmark" id="countdown" aria-live="off">
+          <div class="postmark" id="countdown" role="button" tabindex="0" aria-live="off" aria-label="Sleeps until Christmas. Tap for a secret.">
             <strong id="sleeps-num">25</strong>
             <span id="sleeps-label">sleeps until Christmas</span>
           </div>
+          <button type="button" class="globe" id="snowglobe" aria-label="Snow globe. Tap to shake it.">
+            <span class="globe-glass" aria-hidden="true">
+              <i class="g-star"></i>
+              <i class="g-tree"></i>
+              <i class="g-cabin"></i>
+              <i class="g-snow"></i><i class="g-snow"></i><i class="g-snow"></i><i class="g-snow"></i><i class="g-snow"></i><i class="g-snow"></i>
+            </span>
+            <span class="globe-base" aria-hidden="true"></span>
+          </button>
           <div class="wire" id="wire">
             <span class="wire-title">From the workshop</span>
             <span class="wire-text" id="wire-text">The elves are painting toy trains.</span>
@@ -444,6 +517,14 @@ p { margin: 0; }
           <button role="radio" type="button" class="seg-btn" data-mode="photo" aria-checked="false" id="tab-photo">Photo</button>
         </div>
       </div>
+      <div class="who-row">
+        <span id="who-label">Who writes back?</span>
+        <div class="seg seg-small" role="radiogroup" aria-labelledby="who-label" id="who-picks">
+          <button type="button" class="seg-btn" role="radio" data-who="santa" aria-checked="true">Santa</button>
+          <button type="button" class="seg-btn" role="radio" data-who="elf" aria-checked="false">An elf</button>
+        </div>
+      </div>
+      <p class="remember" id="remember" hidden></p>
 
       <div class="desk">
         <div class="kidpaper" id="kidpaper">
@@ -529,6 +610,12 @@ p { margin: 0; }
         </div>
         <div class="send-status">
           <h2 id="send-title" tabindex="-1">Sealing your letter</h2>
+          <div class="flight" id="flight" aria-hidden="true">
+            <div class="flight-path"></div>
+            <div class="flight-sleigh" id="flight-sleigh">
+              <svg viewBox="0 0 64 28" width="64" height="28"><path d="M4 16c8-8 14-8 20 0h8l4-6 6 6h8" fill="none" stroke="#f4c463" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="18" r="2" fill="#f7ecd4"/><circle cx="46" cy="16" r="2.2" fill="#ff5a4a"/><path d="M8 20h40" stroke="#eef3ff" stroke-width="1.4" stroke-linecap="round"/></svg>
+            </div>
+          </div>
           <ol class="route" id="route">
             <li data-step="0">Up the chimney</li>
             <li data-step="1">Through the northern lights</li>
@@ -603,7 +690,7 @@ p { margin: 0; }
           <div class="after-small">
             <button class="linkbtn" id="btn-style" type="button">Switch to easy-read writing</button>
             <button class="linkbtn" id="btn-replay" type="button">Watch Santa write it again</button>
-            <button class="linkbtn" id="btn-save" type="button">Save the letter as a picture</button>
+            <button class="linkbtn" id="btn-save" type="button">Save a keepsake</button>
             <button class="linkbtn" id="btn-yours" type="button">See your letter</button>
             <button class="linkbtn" data-home type="button">Back to the start</button>
           </div>
@@ -660,6 +747,41 @@ p { margin: 0; }
         </article>
         <div class="after-actions"><button class="btn btn-ghost" data-home type="button">Back to the start</button></div>
       </div>
+    </section>
+
+    <!-- PRIVACY -->
+    <section class="view" id="v-privacy" data-view="privacy" hidden>
+      <article class="legal">
+        <h2 tabindex="-1">Privacy policy</h2>
+        <p>North Pole Post is a website from GHDM LLC. It is a place for a child to write to Santa and watch a reply being written. This page is for grown-ups.</p>
+        <h3>What a child can send</h3>
+        <p>A letter typed in the page, a drawing, a photo of a paper letter, and a first name. Please do not include a last name, address, school, phone number, or any other contact detail. Santa's reply is written so that it does not ask for those.</p>
+        <h3>Where a letter goes</h3>
+        <p>When a letter is sent, the words and any picture are sent to Anthropic, the company that makes Claude, so the model can write Santa's reply. Anthropic processes that content under its own terms. We use the reply to draw the handwriting on this device, and then we do not keep a copy.</p>
+        <h3>What we store</h3>
+        <p>We do not store letter text, pictures, names, or replies on our servers. The only server record is a short-lived counter used to limit how many letters one connection can send. That counter is keyed by a one-way hash of the network address, not by the address itself, and old counters are deleted after a few days. There is also a site-wide daily cap so the service cannot run away. We do not log what a letter says.</p>
+        <p>On this device, letters, replies, grown-up notes, settings, and the record that a grown-up agreed are kept in the browser's localStorage. They stay in this browser until you clear the site's data. They are not an account, and they do not follow the child to another device.</p>
+        <h3>Grown-up agreement</h3>
+        <p>Before the first letter is sent, a parent or guardian confirms they are the grown-up, answers a simple question, and agrees to this policy and the terms. Looking around the page, finding elves, and opening the calendar do not send anything to the AI.</p>
+        <h3>Children</h3>
+        <p>This site is meant to be used with a grown-up. It is built to collect as little as possible. We do not show ads, and we do not sell information.</p>
+        <h3>Contact</h3>
+        <p>Questions about this site go to the site owner, GHDM LLC, through the North Pole Post project page on GitHub.</p>
+        <p class="legal-back"><button type="button" class="btn btn-wax" id="privacy-return" hidden>Back to the grown-up question</button> <button type="button" class="btn btn-ghost" data-home>Back to the start</button></p>
+      </article>
+    </section>
+
+    <!-- TERMS -->
+    <section class="view" id="v-terms" data-view="terms" hidden>
+      <article class="legal">
+        <h2 tabindex="-1">Terms</h2>
+        <p>North Pole Post is run by GHDM LLC for fun. A reply is written by an AI model playing Santa or a workshop elf. It is a story, not a promise from Santa, and not a promise that any gift will arrive.</p>
+        <p>The model can misunderstand a drawing or miss a detail. A grown-up should read the reply, and should read any note that begins with "HEADS UP". Those notes are there so a caring conversation can happen at home. The site is not a counselor, a doctor, or an emergency service.</p>
+        <p>Do not send last names, addresses, school names, phone numbers, or photos of people. Do not use the site to harm anyone or to ask the model to break its rules. We may refuse a letter, or slow a connection down, when the limits or the safety checks say so.</p>
+        <p>The handwriting, pictures, and sounds are part of the experience on this device. Letters saved here can be deleted in the grown-ups area, or by clearing this browser's data.</p>
+        <p>The site is provided as it is. GHDM LLC is not liable for what the model writes, for a lost letter on a device, or for time the service is unavailable. If you do not agree, do not send a letter. A grown-up can contact GHDM LLC through the North Pole Post project page on GitHub.</p>
+        <p class="legal-back"><button type="button" class="btn btn-wax" id="terms-return" hidden>Back to the grown-up question</button> <button type="button" class="btn btn-ghost" data-home>Back to the start</button></p>
+      </article>
     </section>
 
     <!-- GROWN-UPS -->
@@ -738,8 +860,8 @@ p { margin: 0; }
 
           <section class="panel">
             <h3>How it works</h3>
-            <p>When a letter is sent, its words and any drawing or photo go to Claude, an AI model made by Anthropic, which reads it and writes Santa's reply. Santa never promises specific presents, never asks for personal details, and answers hard subjects gently. If a letter mentions something worth a conversation, you will see a heads-up beside it under Letters.</p>
-            <p>Letters, replies and your notes are saved in this browser on this device only. Clearing the browser's data removes them.</p>
+            <p>When a letter is sent, its words and any drawing or photo go to Claude, an AI model made by Anthropic, which reads it and writes the reply. Santa never promises specific presents, never asks for personal details, and answers hard subjects gently. If a letter mentions something worth a conversation, you will see a heads-up beside it under Letters.</p>
+            <p>Letters, replies and your notes are saved in this browser on this device only. They are not stored on our servers. Clearing the browser's data removes them. The <a href="#privacy" id="grown-privacy">privacy policy</a> and <a href="#terms" id="grown-terms">terms</a> explain the rest.</p>
             <p id="ai-status" class="saved"></p>
             <p class="credits">Santa's handwriting is drawn from the EMS Allure and EMS Elfin single-line fonts (SIL Open Font License) and Hershey Script.</p>
           </section>
@@ -748,6 +870,30 @@ p { margin: 0; }
       </div>
     </section>
   </main>
+  <footer class="sitefoot">
+    <a href="#privacy" id="link-privacy">Privacy</a>
+    <a href="#terms" id="link-terms">Terms</a>
+    <span>A GHDM LLC site</span>
+  </footer>
+</div>
+
+<div class="modal" id="consent" hidden role="dialog" aria-modal="true" aria-labelledby="consent-title">
+  <div class="modal-card">
+    <h3 id="consent-title">A grown-up says yes</h3>
+    <p>Before the first letter goes to Santa, a parent or guardian needs to agree. Looking around, finding elves, and opening the calendar do not need this.</p>
+    <p>The letter and any picture are sent to an AI service to write the reply. They are saved on this device. Our server keeps only a short counter so one connection cannot send too many letters. It does not keep the letter.</p>
+    <p class="consent-links"><button type="button" class="linkbtn" id="consent-read-privacy">Read the privacy policy</button><button type="button" class="linkbtn" id="consent-read-terms">Read the terms</button></p>
+    <form id="consent-form" class="consent-form">
+      <label for="consent-answer" id="consent-q">What is 12 plus 20?</label>
+      <input id="consent-answer" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="consent-msg">
+      <label class="check"><input type="checkbox" id="consent-check"> I am the parent or guardian, and I agree to the privacy policy and the terms.</label>
+      <p class="formmsg" id="consent-msg" role="status"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="consent-no">Not now</button>
+        <button type="submit" class="btn btn-wax">I agree</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -761,6 +907,16 @@ p { margin: 0; }
 
 <script>
 'use strict';
+/* Point this at the deployed santa edge function.
+   SANTA_ANON_KEY is the project publishable (or legacy anon) key.
+   Leave it blank if the function is deployed with verify_jwt = false
+   and the gateway does not require a key. Never put a secret key here. */
+const SANTA_CONFIG = {
+  SANTA_API_URL: 'https://vgvasceikrpoflzaxgny.supabase.co/functions/v1/santa',
+  SANTA_ANON_KEY: '',
+};
+const CONSENT_V = 1;
+
 /* ---------- tiny helpers ---------- */
 if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) { // older Safari
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -856,15 +1012,217 @@ function modal({ title, body, actions }) {
   });
 }
 
-/* Capabilities from the Claude viewer. Every one may be absent. */
+/* A grown-up check: two-digit add/subtract, or one single-digit multiplication. */
+function grownUpQuestion() {
+  const roll = Math.random();
+  if (roll < 0.4) {
+    const a = 12 + Math.floor(Math.random() * 38), b = 12 + Math.floor(Math.random() * 38);
+    return { q: `What is ${a} plus ${b}?`, a: a + b };
+  }
+  if (roll < 0.75) {
+    const b = 11 + Math.floor(Math.random() * 19);
+    const a = b + 12 + Math.floor(Math.random() * 40);
+    return { q: `What is ${a} minus ${b}?`, a: a - b };
+  }
+  const a = 3 + Math.floor(Math.random() * 7), b = 3 + Math.floor(Math.random() * 7);
+  return { q: `What is ${a} times ${b}?`, a: a * b };
+}
+function consentOk() {
+  const c = store.get('consent', null);
+  return !!(c && c.v === CONSENT_V);
+}
+
+/* Capabilities. Tests may set window.__nppCaps before boot. Otherwise the page talks to SANTA_CONFIG. */
+function capFail(code, message, text) {
+  const err = new Error(message || code);
+  err.code = code;
+  if (text) err.text = text;
+  return err;
+}
+function sampleKind(prompt) {
+  const p = String(prompt || '');
+  if (/pen doodle/.test(p)) return 'doodle';
+  if (/short P\.P\.S\./.test(p)) return 'pps';
+  return 'letter';
+}
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => { const s = String(r.result || ''), i = s.indexOf(','); resolve(i >= 0 ? s.slice(i + 1) : s); };
+    r.onerror = () => reject(capFail('image_rejected'));
+    r.readAsDataURL(blob);
+  });
+}
+function makeSample() {
+  const url = SANTA_CONFIG.SANTA_API_URL;
+  if (!url) return null;
+  async function sample(prompt, opts = {}) {
+    const images = [];
+    if (opts.images && opts.images.length) {
+      for (const blob of opts.images) images.push(await blobToBase64(blob));
+    }
+    const headers = { 'Content-Type': 'application/json', Accept: 'text/event-stream' };
+    const key = SANTA_CONFIG.SANTA_ANON_KEY;
+    if (key) {
+      headers.apikey = key;
+      // Legacy anon keys are JWTs. New publishable keys are not, and must not be sent as Bearer.
+      if (key.split('.').length === 3) headers.Authorization = 'Bearer ' + key;
+    }
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ prompt: String(prompt || ''), modelTier: opts.modelTier === 'default' ? 'default' : 'quick', images, kind: sampleKind(prompt) }),
+        signal: opts.signal,
+      });
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+      throw capFail('error');
+    }
+    const ctype = res.headers.get('content-type') || '';
+    if (!res.ok && ctype.indexOf('text/event-stream') === -1) {
+      let code = res.status === 429 ? 'rate_limited' : 'error';
+      try { const j = await res.json(); if (j && j.code) code = j.code; } catch (e2) {}
+      throw capFail(code);
+    }
+    if (!res.ok || !res.body || !res.body.getReader) throw capFail(res.status === 429 ? 'rate_limited' : 'error');
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', text = '', truncated = false;
+    while (true) {
+      const step = await reader.read();
+      if (step.done) break;
+      buf += dec.decode(step.value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        const block = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        const dataLine = block.split('\n').filter((l) => l.indexOf('data:') === 0).map((l) => l.slice(5).trim()).join('\n');
+        if (!dataLine) continue;
+        let data;
+        try { data = JSON.parse(dataLine); } catch (e3) { continue; }
+        if (data.error) throw capFail(data.code || 'error', data.code, data.wipe ? '' : text);
+        if (data.delta) { text += data.delta; if (opts.onText) opts.onText({ text }); }
+        if (data.done) truncated = !!data.truncated;
+      }
+    }
+    return { text, truncated };
+  }
+  sample.limits = async () => ({ images: { maxCount: 1, maxInputBytes: 1500000, mediaTypes: ['image/jpeg'] } });
+  return sample;
+}
+function voiceScore(v) {
+  const n = ((v.name || '') + ' ' + (v.lang || '')).toLowerCase();
+  let s = 0;
+  if (/^en\b|en-/.test((v.lang || '').toLowerCase())) s += 3;
+  if (/en-gb|en-uk|uk english|british/.test(n)) s += 4;
+  if (/daniel|arthur|grandpa|santa|rishi|fred|geraint|male|david/.test(n)) s += 6;
+  if (/google uk english male|microsoft george|microsoft ryan/.test(n)) s += 3;
+  if (/child|samantha|victoria|karen|moira|fiona|female/.test(n)) s -= 2;
+  if (v.localService) s += 1;
+  return s;
+}
+function makeTts() {
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return null;
+  let picked = null;
+  const choose = () => {
+    const voices = speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    picked = voices.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+    return picked;
+  };
+  try { speechSynthesis.addEventListener('voiceschanged', choose); } catch (e) {}
+  choose();
+  return {
+    stop() { try { speechSynthesis.cancel(); } catch (e) {} },
+    speak(text, opts) {
+      return new Promise((resolve) => {
+        try {
+          const u = new SpeechSynthesisUtterance(String(text || '').slice(0, 1950));
+          const voice = picked || choose();
+          if (voice) u.voice = voice;
+          u.rate = (opts && opts.rate) || 0.9;
+          u.pitch = 0.82;
+          u.onend = () => resolve();
+          u.onerror = () => resolve();
+          speechSynthesis.cancel();
+          speechSynthesis.speak(u);
+        } catch (e) { resolve(); }
+      });
+    },
+  };
+}
+function makeDownloads() {
+  return {
+    async save({ filename, data }) {
+      const blob = data instanceof Blob ? data : new Blob([data]);
+      const a = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = filename || 'north-pole-post.png';
+      a.rel = 'noopener';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2500);
+    },
+  };
+}
+function makeDictation() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  let rec = null, finalCb = () => {}, partialCb = () => {}, stateCb = () => {};
+  const emit = (state) => { try { stateCb({ state }); } catch (e) {} };
+  return {
+    onFinal(cb) { finalCb = cb || finalCb; },
+    onPartial(cb) { partialCb = cb || partialCb; },
+    onState(cb) { stateCb = cb || stateCb; },
+    start() {
+      return new Promise((resolve, reject) => {
+        try {
+          rec = new SR();
+          rec.lang = (navigator.language || 'en-US');
+          rec.interimResults = true;
+          rec.continuous = false;
+          rec.onresult = (ev) => {
+            let finalText = '', partial = '';
+            for (let i = ev.resultIndex; i < ev.results.length; i++) {
+              const piece = ev.results[i][0] ? ev.results[i][0].transcript : '';
+              if (ev.results[i].isFinal) finalText += piece; else partial += piece;
+            }
+            if (partial) partialCb({ text: partial });
+            if (finalText) finalCb({ text: finalText });
+          };
+          rec.onerror = (ev) => {
+            emit('idle');
+            const denied = ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed');
+            if (denied) reject(capFail('not_granted'));
+          };
+          rec.onend = () => emit('idle');
+          rec.onstart = () => emit('listening');
+          rec.start();
+          resolve();
+        } catch (e) {
+          reject(capFail('not_granted'));
+        }
+      });
+    },
+    stop() { try { if (rec) rec.stop(); } catch (e) {} return Promise.resolve(); },
+  };
+}
+function resolveCap(name) {
+  const mock = window.__nppCaps;
+  if (mock && Object.prototype.hasOwnProperty.call(mock, name)) return mock[name];
+  if (name === 'sample') return makeSample();
+  if (name === 'tts') return makeTts();
+  if (name === 'downloads') return makeDownloads();
+  if (name === 'dictation') return makeDictation();
+  return null;
+}
 const Cap = {
   _c: {},
   get(name) {
-    if (!this._c[name]) {
-      this._c[name] = (window.claude && typeof window.claude.use === 'function')
-        ? Promise.resolve().then(() => window.claude.use(name)).catch(() => null)
-        : Promise.resolve(null);
-    }
+    if (!this._c[name]) this._c[name] = Promise.resolve().then(() => resolveCap(name));
     return this._c[name];
   },
 };
@@ -1046,7 +1404,7 @@ const Scene = (() => {
   const cv = $('#sky'), ctx = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1, bg = null, fg = null, aur = null, actx = null, strips = [];
   let flakes = [], twinkles = [], shooting = [], smoke = [], poofs = [];
-  let sleigh = null, nextSleigh = 14, time = 0, last = 0, running = false, frameN = 0;
+  let sleigh = null, sleighQ = [], nextSleigh = 14, time = 0, last = 0, running = false, frameN = 0;
   let fgShift = 0, fgTarget = 0, dim = 0, dimTarget = 0, lightsOn = true, pointer = { x: -999, y: -999, t: 0 };
   let G = {}; // geometry of tappable things
   let hidden = []; // hidden elves
@@ -1229,7 +1587,11 @@ const Scene = (() => {
     // shooting stars
     for (let i = shooting.length - 1; i >= 0; i--) { const sh = shooting[i]; sh.t += dt; if (sh.t < 0) continue; const p = sh.t / sh.d; if (p >= 1) { shooting.splice(i, 1); continue; } const x = sh.x + sh.vx * sh.t, y = sh.y + sh.vy * sh.t; const g = c.createLinearGradient(x, y, x - sh.vx * 0.18, y - sh.vy * 0.18); g.addColorStop(0, `rgba(255,248,220,${1 - p})`); g.addColorStop(1, 'rgba(255,248,220,0)'); c.strokeStyle = g; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x - sh.vx * 0.18, y - sh.vy * 0.18); c.stroke(); }
     // sleigh across the moon
-    if (sleigh) { sleigh.t += dt; const p = sleigh.t / sleigh.d; if (p >= 1) sleigh = null; else { const x = lerp(-120, W + 140, p), y = G.moon.y + Math.sin(p * Math.PI) * -26 * G.s + (sleigh.y0 || 0); drawSleigh(c, x, y, 1.15 * G.s); if (frameN % 3 === 0) FX.dust(x - 10, y + 4); } }
+    if (sleigh) {
+      sleigh.t += dt; const p = sleigh.t / sleigh.d;
+      if (p >= 1) { sleigh = sleighQ.shift() || null; if (sleigh) sleigh.t = 0; }
+      else { const x = lerp(-120, W + 140, p), y = G.moon.y + Math.sin(p * Math.PI) * -26 * G.s + (sleigh.y0 || 0); drawSleigh(c, x, y, (sleigh.scale || 1.15) * G.s); if (frameN % 3 === 0) FX.dust(x - 10, y + 4); }
+    }
     // foreground slides down on inner views
     const off = fgShift * (H - G.roofTop[1] + 30);
     c.drawImage(fg, 0, off, W, H);
@@ -1321,7 +1683,17 @@ const Scene = (() => {
     showElf(id) { const e = hidden.find((h) => h.id === id); if (e && !e.found) { e.target = 1; setTimeout(() => { if (!e.found) e.target = 0; }, 5200); } },
     elfIds() { return hidden.map((h) => h.id); },
     markFound(ids) { hidden.forEach((h) => { if (ids.includes(h.id)) h.found = true; }); },
-    flySleigh() { if (!sleigh) sleigh = { t: 0, d: 6 }; },
+    flySleigh(opts = {}) {
+      const job = { t: 0, d: opts.d || 6, y0: opts.y0 || 0, scale: opts.scale || 1.15 };
+      if (!sleigh) sleigh = job; else sleighQ.push(job);
+      if (sleighQ.length > 4) sleighQ.splice(0, sleighQ.length - 4);
+    },
+    parade() {
+      this.flySleigh({ d: 4.5, y0: -8, scale: 1.35 });
+      this.flySleigh({ d: 5.4, y0: 78, scale: 1.05 });
+      this.flySleigh({ d: 6.2, y0: 150, scale: 0.9 });
+      this.shoot(5);
+    },
     shoot(n = 3) { for (let i = 0; i < n; i++) shooting.push({ x: Math.random() * W * 0.7, y: Math.random() * H * 0.3, vx: 420 + Math.random() * 200, vy: 150 + Math.random() * 80, t: -i * 0.25, d: 0.9 }); },
     get size() { return { W, H }; },
   };
@@ -1891,9 +2263,15 @@ const Santa = (() => {
   function prompt(letter, ctx) {
     const [a, b] = WORDS[S.settings.len] || WORDS.medium;
     const now = new Date(), days = sleepsUntilChristmas(now);
+    const elfVoice = letter.voice === 'elf';
     const fmt = letter.mode === 'type' ? 'typed in the app' : letter.mode === 'draw' ? 'handwritten or drawn with a finger or stylus (image attached; ruled lines and paper color are just the page)' : 'a photo of a letter on real paper (image attached)';
     const prev = (ctx.prev || []).map((p, i) => `- ${p.date}: wishes: ${p.wishes || 'none'}; kindness missions ticked off: ${p.done || 'none'}; Santa wrote: "${p.santa}"`).join('\n');
-    return `You write the replies for "North Pole Post", an app where a child sends a letter to Santa Claus and then watches Santa's quill write back. Read this child's letter and write Santa's reply.
+    const opening = elfVoice
+      ? `You write as ${letter.elf || 'a workshop elf'}, one of Santa's elves at "North Pole Post", an app where a child sends a letter to Santa Claus and then watches a quill write back. Read this child's letter and write the elf's reply. You are not Santa. Mention that Santa will read the letter too.`
+      : `You write the replies for "North Pole Post", an app where a child sends a letter to Santa Claus and then watches Santa's quill write back. Read this child's letter and write Santa's reply.`;
+    const manner = elfVoice ? 'How the elf writes' : 'How Santa writes';
+    const closing = elfVoice ? 'Your friend in the workshop,' : 'With love and jingle bells,';
+    return `${opening}
 
 TODAY: ${now.toDateString()}. Sleeps until Christmas: ${days}.
 NAME TYPED IN THE APP (may be blank): ${letter.from || ''}
@@ -1903,7 +2281,7 @@ ${ctx.notes ? 'PRIVATE NOTES FROM THE CHILD\'S GROWN-UP (things Santa simply kno
 ${ctx.avoid ? 'THE GROWN-UP ASKS SANTA NOT TO PROMISE OR ENCOURAGE: ' + ctx.avoid.slice(0, 200) : ''}
 ${prev ? 'EARLIER LETTERS FROM THIS FAMILY (Santa remembers them; mention only if it fits):\n' + prev : ''}
 
-How Santa writes:
+${manner}:
 - Warm, twinkly, a little funny, and clearly written by someone who read THIS letter. Mention specific things from it: wishes, questions, names, and drawings. Say what you see in a drawing kindly; if you cannot tell what it is, admire the colors and lines rather than guessing wrong.
 - Answer every question the child asked.
 - Add one small, fresh detail of life at the North Pole (elves, reindeer, Mrs. Claus, the workshop). Avoid cliches.
@@ -1930,7 +2308,7 @@ transcript: <the words of the letter on one line; describe any drawing in [squar
 @@DRAW
 <2 to 5 English words naming one simple object from this letter that Santa doodles at the bottom, for example: a red bicycle>
 @@LETTER
-<The letter body. Begin with the greeting line, like "Dear Mia," with no quotation marks. Two to four short paragraphs with a blank line between them. Finish with a closing line such as: With love and jingle bells,   Do NOT write a signature; the app signs it.>
+<The letter body. Begin with the greeting line, like "Dear Mia," with no quotation marks. Two to four short paragraphs with a blank line between them. Finish with a closing line such as: ${closing}   Do NOT write a signature; the app signs it.>
 @@PS
 <one short playful sentence for a P.S., without writing "P.S.">
 @@MISSIONS
@@ -2077,7 +2455,8 @@ Your friend at the top of the world,`,
   ps: 'Tap the sky, the moon and the chimney. And keep an eye out for hiding elves.',
 };
 
-let view = 'home', mode = 'type', photoBlob = null, heroScribe = null, R = null, wireI = 0, elfTimer = 0, aloudState = 'idle';
+let view = 'home', mode = 'type', photoBlob = null, heroScribe = null, R = null, wireI = 0, elfTimer = 0, aloudState = 'idle', writer = 'santa';
+let consentOpen = null, consentPromise = null, consentAnswer = 0, globeShakes = 0, markTaps = 0;
 
 function show(name) {
   if (view === 'reply' && name !== 'reply') stopReply();
@@ -2089,8 +2468,11 @@ function show(name) {
   window.scrollTo(0, 0);
   const h = el2.querySelector('h2'); if (h && show.used) try { h.focus({ preventScroll: true }); } catch (e) {}
   show.used = true;
-  if (name === 'write') requestAnimationFrame(() => Sketch.resize());
+  if (name === 'write') { requestAnimationFrame(() => Sketch.resize()); rememberLine(); }
   if (name === 'home') { if (heroScribe) heroScribe.relayout(); else initHero(); }
+  const backP = $('#privacy-return'), backT = $('#terms-return');
+  if (backP) backP.hidden = name !== 'privacy' || !consentOpen;
+  if (backT) backT.hidden = name !== 'terms' || !consentOpen;
 }
 
 /* ----- home ----- */
@@ -2200,7 +2582,55 @@ function blobToThumb(blob, width = 420) {
 const canvasBlob = (c, type = 'image/jpeg', q = 0.9) => new Promise((r) => c.toBlob(r, type, q));
 async function dataUrlBlob(u) { try { const [h, b] = u.split(','), bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: /:(.*?);/.exec(h)[1] }); } catch (e) { return null; } }
 
+function fitImage(blob, maxEdge = 1600) {
+  return new Promise((resolve) => {
+    const img = new Image(), url = URL.createObjectURL(blob);
+    img.onload = () => {
+      const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      c.toBlob((b) => resolve(b || blob), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(blob); };
+    img.src = url;
+  });
+}
+function rememberLine() {
+  const elr = $('#remember'); if (!elr) return;
+  const prev = S.letters.filter((l) => l.reply && !l.welcome).slice(-1)[0];
+  if (!prev) { elr.hidden = true; return; }
+  const wish = (prev.reply.wishes || [])[0];
+  const name = (prev.reply.name || prev.from || '').trim();
+  elr.hidden = false;
+  elr.textContent = name
+    ? `Santa still remembers ${name}${wish ? ', and the wish for ' + wish : ''}.`
+    : `Santa still has your last letter${wish ? ', the one about ' + wish : ''}.`;
+}
+function showConsent() { $('#consent').hidden = false; const inp = $('#consent-answer'); if (inp) inp.focus(); }
+function closeConsent(ok) {
+  $('#consent').hidden = true;
+  const resolve = consentOpen;
+  consentOpen = null;
+  consentPromise = null;
+  if (resolve) resolve(!!ok);
+}
+function ensureConsent() {
+  if (consentOk()) return Promise.resolve(true);
+  if (consentPromise) { showConsent(); return consentPromise; }
+  const q = grownUpQuestion();
+  consentAnswer = q.a;
+  $('#consent-q').textContent = q.q;
+  $('#consent-answer').value = '';
+  $('#consent-check').checked = false;
+  $('#consent-msg').textContent = '';
+  consentPromise = new Promise((resolve) => { consentOpen = resolve; showConsent(); });
+  return consentPromise;
+}
 async function send() {
+  const btn = $('#btn-send');
+  if (btn.disabled) return;
   const ta = $('#letter-text'), text = ta.value.trim(), msg = $('#write-msg');
   const bare = text.replace(/^dear\s+santa\s*(claus)?[,!.:]*/i, '').trim();
   const ok = mode === 'type' ? bare.length >= 3 : mode === 'draw' ? !Sketch.isEmpty() : !!photoBlob;
@@ -2208,13 +2638,16 @@ async function send() {
     msg.textContent = mode === 'type' ? 'Your letter is empty. Tell Santa something first.' : mode === 'draw' ? 'The page is blank. Write or draw something for Santa first.' : 'Choose a photo of your letter first.';
     const kp = $('#kidpaper'); kp.classList.remove('shake'); void kp.offsetWidth; kp.classList.add('shake'); Sound.poof(); return;
   }
-  const letter = { id: Date.now().toString(36), ts: Date.now(), from: S.name, mode, text: mode === 'type' ? text : '', seed: Math.floor(Math.random() * 1e9), read: true, done: [false, false, false] };
-  $('#btn-send').disabled = true;
+  btn.disabled = true;
+  const agreed = await ensureConsent();
+  if (!agreed) { btn.disabled = false; return; }
+  const letter = { id: Date.now().toString(36), ts: Date.now(), from: S.name, mode, voice: writer, text: mode === 'type' ? text : '', seed: Math.floor(Math.random() * 1e9), read: true, done: [false, false, false] };
   try {
     if (mode === 'type') letter.thumb = typedThumb(text, S.name);
     else if (mode === 'draw') { letter.image = await canvasBlob(Sketch.render(1100, true)); letter.thumb = Sketch.render(420, true).toDataURL('image/jpeg', 0.72); }
-    else { letter.image = photoBlob; letter.thumb = await blobToThumb(photoBlob); }
-  } finally { $('#btn-send').disabled = false; }
+    else { letter.image = await fitImage(photoBlob); letter.thumb = await blobToThumb(letter.image); }
+  } catch (e) { btn.disabled = false; msg.textContent = 'That picture could not be prepared. Try a different one.'; return; }
+  btn.disabled = false;
   ceremony(letter);
 }
 
@@ -2222,7 +2655,10 @@ async function send() {
 async function ceremony(letter) {
   const env = $('#envelope'), fold = $('#letterfold'), route = $$('#route li'), line = $('#send-line'), title = $('#send-title');
   env.className = 'envelope'; env.style.transform = ''; $('#env-stage').classList.remove('gone'); fold.className = 'letterfold'; $('#env-seal').className = 'seal'; $('#env-stamp').className = 'stamp'; $('#env-postmark').className = 'postmark-ink';
-  route.forEach((li) => { li.className = ''; }); $('#spotted').hidden = true; $('#spotted-chips').textContent = ''; line.textContent = ''; title.textContent = 'Sealing your letter';
+  route.forEach((li) => { li.className = ''; }); $('#spotted').hidden = true; $('#spotted-chips').textContent = ''; line.textContent = '';
+  const kid = (letter.from || '').trim();
+  title.textContent = kid ? `Sealing ${kid}'s letter` : 'Sealing your letter';
+  const sleighEl = $('#flight-sleigh'); if (sleighEl) sleighEl.style.left = '4%';
   $('#fold-img').src = letter.thumb || ''; const d = new Date(letter.ts); $('#pm-date').textContent = MON3[d.getMonth()] + ' ' + d.getDate();
   const ac = $('#env-address'); ac.getContext('2d').clearRect(0, 0, ac.width, ac.height);
   show('send');
@@ -2236,7 +2672,10 @@ async function ceremony(letter) {
   }).then((r) => { persistReply(letter, r); my.gotRead(r); my.gotText(); return r; });
   const alive = () => R === my && view === 'send';
   const fast = reduceMotion();
-  const step = (i) => route.forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
+  const step = (i) => {
+    route.forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
+    const s = $('#flight-sleigh'); if (s) s.style.left = (4 + i * 23) + '%';
+  };
 
   await sleep(fast ? 50 : 1100); if (!alive()) return;
   fold.classList.add('folding'); Sound.paper();
@@ -2259,12 +2698,12 @@ async function ceremony(letter) {
   if (!alive()) return;
   $('#env-stamp').classList.add('on'); Sound.pop(); await sleep(fast ? 20 : 380); if (!alive()) return;
   $('#env-postmark').classList.add('on'); Sound.thud(); await sleep(fast ? 20 : 700); if (!alive()) return;
-  title.textContent = 'Off it goes'; step(0);
-  env.style.transform = ''; env.classList.add('fly'); Sound.whoosh(); Sound.bells(4); Scene.shoot(2);
+  title.textContent = kid ? `Off it goes, ${kid}` : 'Off it goes'; step(0);
+  env.style.transform = ''; env.classList.add('fly'); Sound.whoosh(); Sound.bells(4); Scene.shoot(3); Scene.flySleigh({ d: 3.6, y0: 36, scale: 1.25 });
   { const r = env.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, 26, { speed: 240 }); }
   await sleep(fast ? 50 : 1700); if (!alive()) return;
   $('#env-stage').classList.add('gone');
-  step(1); title.textContent = 'Flying north'; line.textContent = 'Your letter is riding the northern lights.';
+  step(1); title.textContent = 'Flying north'; line.textContent = kid ? `${kid}'s letter is riding the northern lights.` : 'Your letter is riding the northern lights.';
   await sleep(fast ? 50 : 1500); if (!alive()) return;
   step(2); title.textContent = 'At the North Pole';
   let wi = 0; line.textContent = WAIT_LINES[0](elf);
@@ -2279,10 +2718,13 @@ async function ceremony(letter) {
     for (const w of read.wishes) { if (!alive()) return; $('#spotted-chips').append(el('span', { class: 'chip wish', text: w })); Sound.pop(); await sleep(fast ? 10 : 420); }
   } else line.textContent = `Elf ${elf} has read it and is running to Santa.`;
   await sleep(fast ? 50 : 1700); if (!alive()) return;
-  step(3); title.textContent = 'On Santa\'s desk'; line.textContent = 'Santa is dipping his quill in the ink.';
+  step(3); title.textContent = letter.voice === 'elf' ? 'The quill is ready' : 'On Santa\'s desk';
+  line.textContent = letter.voice === 'elf' ? `Elf ${elf.split(' ')[0]} is dipping the quill.` : 'Santa is dipping his quill in the ink.';
+  Scene.flySleigh({ d: 4.2, y0: 10, scale: 1.05 });
   await gotText; clearInterval(waitTimer); if (!alive()) return;
   await sleep(fast ? 50 : 900); if (!alive()) return;
   route.forEach((li) => { li.className = 'done'; });
+  if (sleighEl) sleighEl.style.left = '78%';
   openReply(letter, { live: true, writeP });
 }
 
@@ -2309,8 +2751,9 @@ function closeReplyDoc(my, reply, polys) {
 const ppsLabel = (i) => 'P.' + 'P.'.repeat(i + 1) + 'S. ';
 function signReplyDoc(my) {
   const { doc, size, w } = my;
+  const elfVoice = my.letter && my.letter.voice === 'elf';
   doc.close(my.body);
-  doc.text({ text: 'Santa Claus', hand: 'sign', size: size * 1.32, gap: size * 0.3, align: 'right', color: INK_RED, widthK: 0.9 });
+  doc.text({ text: elfVoice ? (my.letter.elf || 'Your elf') : 'Santa Claus', hand: 'sign', size: size * (elfVoice ? 0.92 : 1.32), gap: size * 0.3, align: 'right', color: INK_RED, widthK: 0.9 });
   doc.flourish({ w: Math.min(w * 0.6, 250), h: size * 0.22, align: 'right', color: INK_RED });
 }
 function lensWanted() { const v = S.settings.lens; return v ? v === 'on' : window.innerWidth < 820; }
@@ -2356,7 +2799,7 @@ function replyDone(my) {
   if (R !== my) return;
   const letter = my.letter, reply = letter.reply; if (!reply) return;
   $('#writing-bar').hidden = true; $('#letterfoot').hidden = false;
-  $('#sorted-by').textContent = letter.welcome ? 'Sealed at the North Pole Post Office.' : `Sorted by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed at the North Pole Post Office.`;
+  $('#sorted-by').textContent = letter.welcome ? 'Sealed at the North Pole Post Office.' : letter.voice === 'elf' ? `Written by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed at the North Pole Post Office.` : `Sorted by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed at the North Pole Post Office.`;
   $('#letter-sr').textContent = `${reply.letter} Santa Claus. ${reply.ps ? 'P.S. ' + reply.ps : ''}`;
   const first = my.live || !letter.read;
   setTimeout(() => { $('#reply-seal').classList.add('on'); if (first && !reduceMotion()) { Sound.thud(); const r = $('#reply-seal').getBoundingClientRect(); FX.burst(r.left + 39, r.top + 39, 18, { colors: ['#c5372c', '#f4c463', '#fff'] }); } }, 150);
@@ -2367,7 +2810,7 @@ function replyDone(my) {
   $('#btn-list').hidden = !!letter.welcome; $('#btn-reply-again').textContent = letter.welcome ? 'Write to Santa' : 'Write back to Santa';
   $('#btn-yours').hidden = !letter.thumb;
   $('#btn-style').textContent = my.hand === 'print' ? 'Switch to fancy writing' : 'Switch to easy-read writing';
-  const why = { not_granted: 'Santa\'s AI helper was not given permission in this view', rate_limited: 'Santa\'s AI helper has reached its usage limit for now', image_rejected: 'the picture could not be read (try a different or smaller photo)', images: 'pictures cannot be read in this view', session_expired: 'you need to sign in to Claude again', refused: 'the helper declined to answer this letter' }[reply.standby] || 'Santa\'s AI helper could not be reached';
+  const why = { not_granted: 'Santa\'s helper is not switched on for this website yet', rate_limited: 'Santa\'s helper has reached its limit for now', image_rejected: 'the picture could not be read (try a different or smaller photo)', images: 'pictures cannot be read right now', session_expired: 'the connection to Santa\'s helper expired', refused: 'the helper declined to answer this letter' }[reply.standby] || 'Santa\'s helper could not be reached';
   $('#standby-note').textContent = `Note for grown-ups: ${why}, so this is a standby letter that does not answer the details. Use Ask Santa again to retry.`;
   $('#standby-note').hidden = !reply.standby; $('#btn-retry').hidden = !reply.standby;
   renderMissions(letter); checkStamps(); syncAsk(letter);
@@ -2460,7 +2903,20 @@ function initApp() {
   initWrite(); initExtras();
   updateCountdown(); tickWire(); setInterval(tickWire, 5200); setInterval(updateCountdown, 60000);
   updateMailBadge(); updateElfCount(); updateHeadsUp();
-  $('#btn-home').addEventListener('click', () => show('home'));
+  let markTimer = 0;
+  $('#btn-home').addEventListener('click', () => {
+    show('home');
+    markTaps++;
+    clearTimeout(markTimer);
+    markTimer = setTimeout(() => { markTaps = 0; }, 2600);
+    if (markTaps >= 7) {
+      markTaps = 0;
+      Scene.parade();
+      FX.confetti(140);
+      Sound.fanfare();
+      toast('You woke the whole reindeer barn!', 4200);
+    }
+  });
   for (const b of $$('[data-home]')) b.addEventListener('click', () => show('home'));
   $('#cta-write').addEventListener('click', () => { show('write'); Sound.chime(2); });
   $('#mailbox-write').addEventListener('click', () => show('write'));
@@ -2484,7 +2940,7 @@ function initApp() {
   ['wheel', 'touchmove'].forEach((ev) => window.addEventListener(ev, () => { if (R && R.scribe) R.scribe.userMoved(); }, { passive: true }));
   // taps on the scene itself
   window.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, a, input, textarea, label, select, .santapaper, .kidpaper, .modal, .panel, .missions, .roll, .env-stage, .cert-wrap, .spotted, .writing-bar')) return;
+    if (e.target.closest('button, a, input, textarea, label, select, .santapaper, .kidpaper, .modal, .panel, .missions, .roll, .env-stage, .cert-wrap, .spotted, .writing-bar, .postmark, .legal, .sitefoot, .flight')) return;
     Scene.tap(e.clientX, e.clientY);
   });
   let chimeI = 0;
@@ -2493,7 +2949,7 @@ function initApp() {
     else if (kind === 'moon') { Sound.bells(7); Sound.hohoho(); }
     else if (kind === 'window') Sound.chime(5);
     else if (kind === 'door') { Sound.thud(); setTimeout(() => Sound.thud(), 180); toast('Knock knock. The elves are busy sorting mail.'); }
-    else if (kind === 'chimney') Sound.poof();
+    else if (kind === 'chimney') { Sound.poof(); if (!store.get('chimneyHeard', false)) { store.set('chimneyHeard', true); toast('The chimney is the fastest way to the North Pole.'); } }
     else if (kind === 'mailbox') { Sound.pop(); openMailbox(); }
     else if (kind === 'snow') Sound.poof();
     else if (kind === 'elf') foundElf(p);
@@ -2502,6 +2958,64 @@ function initApp() {
   elfTimer = setInterval(() => { if (view !== 'home' || document.hidden || reduceMotion()) return; const left = Scene.elfIds().filter((id) => !S.elves.includes(id)); if (left.length) Scene.showElf(left[Math.floor(Math.random() * left.length)]); }, 11000);
   setTimeout(() => { if (view === 'home' && !reduceMotion()) { const left = Scene.elfIds().filter((id) => !S.elves.includes(id)); if (left.length) Scene.showElf(left[0]); } }, 6000);
   let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (heroScribe && view === 'home') heroScribe.relayout(); if (R && R.scribe && view === 'reply') { const w = $('#scribe').clientWidth; if (w && w !== R.doc.width) { if (R.scribe.done) openReply(R.letter, {}); else R.scribe.relayout(); } } }, 160); });
+  const who = $('#who-picks');
+  if (who) who.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-who]'); if (!b) return;
+    writer = b.dataset.who === 'elf' ? 'elf' : 'santa';
+    $$('#who-picks .seg-btn').forEach((x) => x.setAttribute('aria-checked', x === b));
+    Sound.pop();
+  });
+  const globe = $('#snowglobe');
+  if (globe) globe.addEventListener('click', () => {
+    globe.classList.remove('shake'); void globe.offsetWidth; globe.classList.add('shake');
+    globeShakes++;
+    Sound.bells(4);
+    const r = globe.getBoundingClientRect();
+    FX.burst(r.left + r.width / 2, r.top + r.height * 0.4, 18, { colors: ['#fff', '#eef3ff', '#f4c463', '#6fe8c4'], speed: 120, size: 4 });
+    const lines = ['The snow in here is powdered sugar.', 'A tiny elf is napping behind the cabin.', 'Mrs. Claus hid a cookie under the tree.', 'Shake it again. The reindeer like the storm.'];
+    toast(lines[(globeShakes - 1) % lines.length]);
+    if (globeShakes === 4) { Scene.flySleigh({ d: 4.5, y0: 20, scale: 1.2 }); Sound.hohoho(); }
+  });
+  const clock = $('#countdown');
+  if (clock) {
+    let spins = 0;
+    const spin = () => {
+      spins++;
+      clock.classList.remove('spin'); void clock.offsetWidth; clock.classList.add('spin');
+      Sound.bells(3);
+      if (spins === 3) toast('Secret: the elves keep cocoa inside the clock.');
+      if (spins === 6) { spins = 0; Scene.flySleigh({ d: 4, y0: 16 }); FX.confetti(70); }
+    };
+    clock.addEventListener('click', spin);
+    clock.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spin(); } });
+  }
+  const openLegal = (name) => { if ($('#consent') && consentOpen) $('#consent').hidden = true; history.replaceState(null, '', '#' + name); show(name); };
+  const privacyLink = $('#link-privacy'), termsLink = $('#link-terms');
+  if (privacyLink) privacyLink.addEventListener('click', (e) => { e.preventDefault(); openLegal('privacy'); });
+  if (termsLink) termsLink.addEventListener('click', (e) => { e.preventDefault(); openLegal('terms'); });
+  const grownPrivacy = $('#grown-privacy'), grownTerms = $('#grown-terms');
+  if (grownPrivacy) grownPrivacy.addEventListener('click', (e) => { e.preventDefault(); openLegal('privacy'); });
+  if (grownTerms) grownTerms.addEventListener('click', (e) => { e.preventDefault(); openLegal('terms'); });
+  const crp = $('#consent-read-privacy'), crt = $('#consent-read-terms');
+  if (crp) crp.addEventListener('click', () => openLegal('privacy'));
+  if (crt) crt.addEventListener('click', () => openLegal('terms'));
+  const backToConsent = () => { history.replaceState(null, '', location.pathname + location.search); show('write'); showConsent(); };
+  const pr = $('#privacy-return'), tr = $('#terms-return');
+  if (pr) pr.addEventListener('click', backToConsent);
+  if (tr) tr.addEventListener('click', backToConsent);
+  const consentForm = $('#consent-form');
+  if (consentForm) consentForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const msg = $('#consent-msg');
+    if (parseInt($('#consent-answer').value, 10) !== consentAnswer) { msg.textContent = 'Not quite. A grown-up can try the sum again.'; $('#consent-answer').focus(); return; }
+    if (!$('#consent-check').checked) { msg.textContent = 'Please tick the box if you are the grown-up and you agree.'; return; }
+    store.set('consent', { v: CONSENT_V, at: Date.now() });
+    closeConsent(true);
+  });
+  const consentNo = $('#consent-no');
+  if (consentNo) consentNo.addEventListener('click', () => closeConsent(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#consent') && !$('#consent').hidden) closeConsent(false); });
+  if (location.hash === '#privacy' || location.hash === '#terms') show(location.hash.slice(1));
   const startHero = () => { if (!heroScribe) initHero(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(startHero, 250)); else setTimeout(startHero, 400);
   setTimeout(startHero, 1500);
@@ -2739,19 +3253,39 @@ function letterPicture(letter) {
   const reply = letter.reply, W = 1200, pad = 120, hand = S.settings.hand === 'print' ? 'print' : 'script', size = 46;
   const doc = new InkDoc({ width: W - pad * 2, seed: letter.seed || 5, left: 2, right: 4 });
   doc.text({ text: dateLine(letter.ts), hand: 'print', size: size * 0.6, align: 'right', color: INK_SOFT });
-  const my = { doc, size, w: W - pad * 2, hand, body: doc.text({ hand, size, gap: size * 0.55, color: INK }) };
+  const my = { doc, size, w: W - pad * 2, hand, letter, body: doc.text({ hand, size, gap: size * 0.55, color: INK }) };
   doc.append(my.body, reply.letter); signReplyDoc(my); closeReplyDoc(my, reply, reply.polys);
   const top = 300, H = Math.ceil(top + doc.height + 250);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   paperFill(g, W, H);
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(22, 22, W - 44, H - 44); g.clip('evenodd');
+  for (let i = -H, n = 0; i < W + H; i += 28, n++) { g.fillStyle = n % 2 ? '#1d5a45' : '#c5372c'; g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 14, 0); g.lineTo(i + 14 - H, H); g.lineTo(i - H, H); g.fill(); }
+  g.restore();
   g.strokeStyle = '#b08332'; g.lineWidth = 3; g.strokeRect(36, 36, W - 72, H - 72); g.lineWidth = 1.2; g.strokeRect(46, 46, W - 92, H - 92);
-  g.textAlign = 'center'; g.fillStyle = INK_RED; g.font = 'italic 600 64px Fraunces, Georgia, serif'; g.fillText('Santa Claus', W / 2, 160);
+  const fromName = letter.voice === 'elf' ? (letter.elf || 'A North Pole elf') : 'Santa Claus';
+  g.textAlign = 'center'; g.fillStyle = INK_RED; let nameSize = letter.voice === 'elf' ? 48 : 64;
+  g.font = `italic 600 ${nameSize}px Fraunces, Georgia, serif`;
+  while (g.measureText(fromName).width > W - 280 && nameSize > 28) { nameSize -= 2; g.font = `italic 600 ${nameSize}px Fraunces, Georgia, serif`; }
+  g.fillText(fromName, W / 2, 160);
   g.font = '700 24px Nunito, Avenir, sans-serif'; g.fillStyle = 'rgba(138,42,32,.85)'; g.fillText('1 Reindeer Lane, North Pole H0H 0H0', W / 2, 204);
   g.strokeStyle = 'rgba(138,42,32,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, 240); g.lineTo(W - pad, 240); g.stroke();
   g.save(); g.translate(pad, top); paintDoc(g, doc, doc.strokes.length, 0); g.restore();
   sealDraw(g, pad + 70, H - 150, 62);
   g.textAlign = 'left'; g.fillStyle = 'rgba(21,57,43,.7)'; g.font = '700 22px Nunito, Avenir, sans-serif'; g.fillText('Sealed at the North Pole Post Office', pad + 160, H - 142);
+  const d = new Date(letter.ts || Date.now());
+  drawPostmark(g, W - 200, H - 170, 74, MON3[d.getMonth()] + ' ' + d.getDate());
   return c;
+}
+function drawPostmark(g, x, y, r, dateStr) {
+  g.save(); g.translate(x, y); g.rotate(-0.18);
+  g.strokeStyle = 'rgba(39,48,90,.75)'; g.lineWidth = 3;
+  g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke();
+  g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, r * 0.78, 0, TAU); g.stroke();
+  g.fillStyle = 'rgba(39,48,90,.82)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '800 15px Nunito, Avenir, sans-serif'; g.fillText('NORTH POLE', 0, -16);
+  g.font = '800 20px Nunito, Avenir, sans-serif'; g.fillText(dateStr, 0, 8);
+  g.font = '800 13px Nunito, Avenir, sans-serif'; g.fillText('AIR MAIL', 0, 30);
+  g.restore();
 }
 function saveLetterPicture(letter) { offerPicture(letterPicture(letter), 'letter-from-santa.png', 'Your letter from Santa'); }
 
@@ -2779,7 +3313,7 @@ function openMailbox() {
 let gateAnswer = 0;
 function openGrown() {
   show('grown');
-  if (!openGrown.ok) { const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4); gateAnswer = a * b; $('#gate-q').textContent = `What is ${a} times ${b}?`; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate').hidden = false; $('#grown').hidden = true; }
+  if (!openGrown.ok) { const q = grownUpQuestion(); gateAnswer = q.a; $('#gate-q').textContent = q.q; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate').hidden = false; $('#grown').hidden = true; }
   else renderGrown();
 }
 function syncSettings() {
@@ -2810,7 +3344,7 @@ function renderGrown() {
       ]),
     ]));
   }
-  Cap.get('sample').then((s) => { $('#ai-status').textContent = s ? 'Santa\'s AI helper is connected in this view.' : 'Santa\'s AI helper is not available in this view, so replies fall back to a standby letter. Open the page inside Claude to get real replies.'; });
+  Cap.get('sample').then((s) => { $('#ai-status').textContent = s ? 'Santa\'s helper is connected. A letter is sent to Claude, an AI made by Anthropic, to write the reply, then it comes straight back. The letter is not saved on our server.' : 'Santa\'s helper is not connected, so replies fall back to a standby letter.'; });
 }
 function initExtras() {
   $('#gate-form').addEventListener('submit', (e) => { e.preventDefault(); if (parseInt($('#gate-answer').value, 10) === gateAnswer) { openGrown.ok = true; renderGrown(); } else { $('#gate-msg').textContent = 'Not quite. Try again.'; $('#gate-answer').select(); } });
@@ -2828,7 +3362,13 @@ function initExtras() {
 }
 
 /* ---------- boot (keeps an unsent draft across a republish) ---------- */
-function boot(state) { initApp(); if (state && typeof state.draft === 'string' && state.draft.length > 14) $('#letter-text').value = state.draft; }
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  const host = location.hostname;
+  if (location.protocol !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') return;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+function boot(state) { initApp(); registerSW(); if (state && typeof state.draft === 'string' && state.draft.length > 14) $('#letter-text').value = state.draft; }
 try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ draft: $('#letter-text').value })); } catch (e) {}
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot); else boot((window.claude && window.claude.hot && window.claude.hot.data) || {});
 
