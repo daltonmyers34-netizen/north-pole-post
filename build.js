@@ -14,13 +14,14 @@ const og = [
   site ? `<link rel="canonical" href="${site}/">` : '',
   site ? `<meta property="og:url" content="${site}/">` : '',
   '<meta property="og:site_name" content="North Pole Quill">',
-  '<meta property="og:title" content="North Pole Quill">',
-  '<meta property="og:description" content="Write a letter to Santa and watch his quill write back.">',
+  '<meta property="og:title" content="North Pole Quill: write to Santa, watch him write back">',
+  '<meta property="og:description" content="Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads.">',
+  '<meta property="og:locale" content="en_US">',
   '<meta property="og:type" content="website">',
   `<meta property="og:image" content="${ogImage}">`,
   '<meta name="twitter:card" content="summary_large_image">',
-  '<meta name="twitter:title" content="North Pole Quill">',
-  '<meta name="twitter:description" content="Write a letter to Santa and watch his quill write back.">',
+  '<meta name="twitter:title" content="North Pole Quill: write to Santa, watch him write back">',
+  '<meta name="twitter:description" content="Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads.">',
   `<meta name="twitter:image" content="${ogImage}">`,
 ].filter(Boolean).join('\n');
 const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js).replace('<!--OG-->', () => og);
@@ -32,6 +33,21 @@ for (const file of fs.readdirSync(stat)) fs.copyFileSync(path.join(stat, file), 
 fs.writeFileSync(path.join(dist, 'icon-192.png'), icons.icon(192));
 fs.writeFileSync(path.join(dist, 'icon-512.png'), icons.icon(512));
 fs.writeFileSync(path.join(dist, 'og.png'), icons.og());
+// Search engines: robots.txt and a sitemap. The site is one page; Privacy and Terms are
+// in-page views (#privacy, #terms), which sitemaps cannot list as separate URLs.
+const origin = site || 'https://northpolequill.com';
+const today = new Date().toISOString().slice(0, 10);
+fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
+fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${origin}/</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
+`);
 // syntax check
 try { new Function(js); } catch (e) { console.error('JS SYNTAX ERROR:', e.message); process.exit(1); }
 console.log('built', (html.length / 1024).toFixed(1) + ' KB', site ? 'site ' + site : 'relative assets');
