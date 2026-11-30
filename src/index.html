@@ -431,6 +431,7 @@
 
           <section class="panel">
             <h3>How it works</h3>
+            <p><button type="button" class="btn btn-gold" id="g-tour">Replay the tour</button></p>
             <p>When a letter is sent, its words and any drawing or photo go to Claude, an AI model made by Anthropic, which reads it and writes the reply. Santa never promises specific presents, never asks for personal details, and answers hard subjects gently. If a letter mentions something worth a conversation, you will see a heads-up beside it under Letters.</p>
             <p>Letters, replies and your notes are saved in this browser on this device only. They are not stored on our servers. Clearing the browser's data removes them. The <a href="#privacy" id="grown-privacy">privacy policy</a> and <a href="#terms" id="grown-terms">terms</a> explain the rest.</p>
             <p id="ai-status" class="saved"></p>
@@ -467,6 +468,40 @@
         <button type="submit" class="btn btn-wax wg-go">Let's go to the North Pole</button>
       </form>
       <p class="wg-foot">You only do this once on this device.</p>
+    </div>
+  </div>
+</div>
+
+<div class="tour-offer" id="tour-offer" hidden role="dialog" aria-modal="true" aria-labelledby="to-title" aria-describedby="to-body">
+  <div class="to-card">
+    <div class="to-tack" aria-hidden="true"></div>
+    <p class="to-kicker">Elf memo · for grown-ups</p>
+    <h2 id="to-title" tabindex="-1">Grown-ups, want a quick tour?</h2>
+    <p id="to-body">Eight quick stops show where letters start, how Santa writes back, the Advent calendar, keepsakes, and your grown-up settings. It takes about a minute.</p>
+    <div class="to-actions">
+      <button type="button" class="btn btn-ghost to-later" id="to-later">Maybe later</button>
+      <button type="button" class="btn btn-wax" id="to-go">Show me around</button>
+    </div>
+    <p class="to-foot">You can replay it any time under For grown-ups.</p>
+  </div>
+</div>
+
+<div class="tour" id="tour" hidden>
+  <div class="tour-block" id="tour-block" aria-hidden="true"></div>
+  <div class="tour-hole" id="tour-hole" aria-hidden="true"></div>
+  <div class="tour-card" id="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body">
+    <div class="tour-tack" aria-hidden="true"></div>
+    <p class="tour-kicker"><span>Elf memo</span> <span id="tour-count">Stop 1 of 8</span></p>
+    <h3 id="tour-title" tabindex="-1"></h3>
+    <div class="tour-art" id="tour-art" aria-hidden="true" hidden></div>
+    <p id="tour-body"></p>
+    <div class="tour-dots" id="tour-dots" aria-hidden="true"></div>
+    <div class="tour-actions">
+      <button type="button" class="linkbtn tour-skip" id="tour-skip">Skip tour</button>
+      <span class="tour-nav">
+        <button type="button" class="btn btn-ghost btn-small" id="tour-back">Back</button>
+        <button type="button" class="btn btn-wax btn-small" id="tour-next">Next</button>
+      </span>
     </div>
   </div>
 </div>

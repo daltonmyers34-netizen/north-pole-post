@@ -219,6 +219,7 @@ function passWelcome() {
   Sound.chime(2); FX.confetti(60);
   const next = welcomeNext; welcomeNext = null;
   if (next) next();
+  else setTimeout(offerTour, reduceMotion() ? 50 : 700);
 }
 async function send() {
   const btn = $('#btn-send');
@@ -532,7 +533,7 @@ function initApp() {
   ['wheel', 'touchmove'].forEach((ev) => window.addEventListener(ev, () => { if (R && R.scribe) R.scribe.userMoved(); }, { passive: true }));
   // taps on the scene itself
   window.addEventListener('pointerdown', (e) => {
-    if (welcomeIsOpen()) return;
+    if (welcomeIsOpen() || tourIsOpen()) return;
     if (e.target.closest('button, a, input, textarea, label, select, .santapaper, .kidpaper, .modal, .panel, .missions, .roll, .env-stage, .cert-wrap, .spotted, .writing-bar, .postmark, .legal, .sitefoot, .flight')) return;
     Scene.tap(e.clientX, e.clientY);
   });
@@ -619,6 +620,7 @@ function initApp() {
     if (!$('#wg-check').checked) { msg.textContent = 'Please tick the box to agree to the Privacy policy and Terms.'; $('#wg-check').focus(); return; }
     passWelcome();
   });
+  initTour();
   // Escape and stray keys never dismiss the gate.
   document.addEventListener('keydown', (e) => { if (welcomeIsOpen() && e.key === 'Escape') e.preventDefault(); }, true);
   if (location.hash === '#privacy' || location.hash === '#terms') {
