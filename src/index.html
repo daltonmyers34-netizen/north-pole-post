@@ -11,8 +11,13 @@
 <meta name="theme-color" content="#0a1533">
 <!-- Relative asset paths work at /north-pole-post/ and at a custom-domain root. Build replaces this token. -->
 <!--OG-->
+<link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="icon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,9 +49,9 @@
     <!-- HOME -->
     <section class="view" id="v-home" data-view="home">
       <div class="home-copy">
-        <h1 class="sr-only">Write to Santa. He writes back.</h1>
+        <h1 class="sr-only">North Pole Quill: write to Santa, watch him write back</h1>
         <div class="hero-script" id="hero-script" aria-hidden="true"><canvas id="hero-canvas"></canvas><canvas id="hero-wet"></canvas></div>
-        <p class="lede">Type your letter, write it with a finger or a stylus, or take a photo of one you made on paper. Santa reads every word, then you watch his quill write the answer.</p>
+        <p class="lede">Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads.</p>
         <div class="home-actions">
           <button class="btn btn-wax" id="cta-write" type="button">Write to Santa</button>
           <button class="btn btn-ghost" id="cta-mailbox" type="button"><span id="cta-mailbox-label">Open your mailbox</span></button>
@@ -321,7 +326,7 @@
     <section class="view" id="v-privacy" data-view="privacy" hidden>
       <article class="legal">
         <h2 tabindex="-1">Privacy policy</h2>
-        <p>North Pole Quill is a website from GHDM LLC. It is a place for a child to write to Santa and watch a reply being written. This page is for grown-ups.</p>
+        <p>This policy explains what happens when a family uses North Pole Quill, a free site where a child can write to Santa and watch his quill write back.</p>
         <h3>What a child can send</h3>
         <p>A letter typed in the page, a drawing, a photo of a paper letter, and a first name. Please do not include a last name, address, school, phone number, or any other contact detail. Santa's reply is written so that it does not ask for those.</p>
         <h3>Where a letter goes</h3>
@@ -334,7 +339,7 @@
         <h3>Children</h3>
         <p>This site is meant to be used with a grown-up. It is built to collect as little as possible. We do not show ads, and we do not sell information.</p>
         <h3>Contact</h3>
-        <p>Questions about this site go to the site owner, GHDM LLC, through the North Pole Quill project page on GitHub.</p>
+        <p>North Pole Quill is operated by GHDM LLC. Questions go through the North Pole Quill project page on GitHub.</p>
         <p class="legal-back"><button type="button" class="btn btn-wax" id="privacy-return" hidden>Back to the grown-up question</button> <button type="button" class="btn btn-ghost" data-home>Back to the start</button></p>
       </article>
     </section>
@@ -481,10 +486,10 @@
     <div class="wg-card">
       <div class="wg-stamp" aria-hidden="true"><svg viewBox="0 0 40 40" width="40" height="40"><path d="M20 6l3.6 8.4 9.1.7-6.9 6 2.1 8.9L20 25.2 12.1 30l2.1-8.9-6.9-6 9.1-.7z" fill="currentColor"/></svg><span>N.P.Q.</span></div>
       <div class="wg-postmark" aria-hidden="true"><span>North Pole</span><b>Grown-ups</b><span>first class</span></div>
-      <p class="wg-kicker">North Pole Quill · for the grown-up</p>
-      <h2 id="wg-title" tabindex="-1">Grown-ups first!</h2>
-      <p class="wg-sub" id="wg-sub">A quick check before your little one writes to Santa.</p>
-      <p class="wg-body">Letters and any drawings or photos are sent to an AI service to write Santa's reply. They are saved on this device, not on our server. Our server keeps only a short counter so one connection cannot send too many letters.</p>
+      <p class="wg-kicker">North Pole Quill</p>
+      <h2 id="wg-title" tabindex="-1">Santa's writing desk is open</h2>
+      <p class="wg-sub" id="wg-sub">Write a letter to Santa and watch his quill write back, stroke by stroke.</p>
+      <p class="wg-body">A quick grown-up check first. Letters and any drawings or photos are sent to an AI service to write Santa's reply. They are saved on this device, not on our server. Our server keeps only a short counter so one connection cannot send too many letters.</p>
       <form id="wg-form" class="wg-form" novalidate>
         <div class="wg-row">
           <label for="wg-answer" id="wg-q">What is 12 plus 20?</label>

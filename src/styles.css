@@ -451,7 +451,7 @@ p { margin: 0; }
 .wg-postmark { position: absolute; top: 18px; right: 70px; width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(21,57,43,.45); color: rgba(21,57,43,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 .58rem/1.15 var(--font-body); text-transform: uppercase; letter-spacing: .06em; transform: rotate(-14deg); pointer-events: none; }
 .wg-postmark b { font-size: .72rem; }
 .wg-kicker { margin: 0; font-weight: 800; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--red); max-width: 60%; }
-.wg-card h2 { font-size: clamp(1.9rem, 8.4vw, 2.6rem); color: var(--red-deep); white-space: nowrap; margin-top: 18px; }
+.wg-card h2 { font-size: clamp(1.65rem, 7vw, 2.35rem); color: var(--red-deep); margin-top: 10px; padding-right: 70px; text-wrap: balance; line-height: 1.15; }
 .wg-sub { margin: 0; font-family: var(--font-kid); font-size: 1.45rem; line-height: 1.2; color: var(--kid-ink); }
 .wg-body { margin: 0; font-size: .95rem; color: #3b4a42; }
 .wg-form { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }

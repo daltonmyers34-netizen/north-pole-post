@@ -19,20 +19,35 @@ const og = [
   '<meta property="og:locale" content="en_US">',
   '<meta property="og:type" content="website">',
   `<meta property="og:image" content="${ogImage}">`,
+  '<meta property="og:image:width" content="1200">',
+  '<meta property="og:image:height" content="630">',
   '<meta name="twitter:card" content="summary_large_image">',
   '<meta name="twitter:title" content="North Pole Quill: write to Santa, watch him write back">',
   '<meta name="twitter:description" content="Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads.">',
   `<meta name="twitter:image" content="${ogImage}">`,
 ].filter(Boolean).join('\n');
-const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js).replace('<!--OG-->', () => og);
+const originForLd = site || 'https://northpolequill.com';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'North Pole Quill', url: originForLd + '/' },
+    { '@type': 'Organization', name: 'North Pole Quill', legalName: 'GHDM LLC', url: originForLd + '/', logo: originForLd + '/icon-512.png' },
+  ],
+};
+const ogBlock = og + '\n' + `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`;
+const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js).replace('<!--OG-->', () => ogBlock);
 const dist = path.join(__dirname, 'dist');
 fs.mkdirSync(dist, { recursive: true });
 fs.writeFileSync(path.join(dist, 'index.html'), html);
 const stat = path.join(src, 'static');
 for (const file of fs.readdirSync(stat)) fs.copyFileSync(path.join(stat, file), path.join(dist, file));
+fs.writeFileSync(path.join(dist, 'icon-48.png'), icons.icon(48));
+fs.writeFileSync(path.join(dist, 'icon-96.png'), icons.icon(96));
 fs.writeFileSync(path.join(dist, 'icon-192.png'), icons.icon(192));
 fs.writeFileSync(path.join(dist, 'icon-512.png'), icons.icon(512));
-fs.writeFileSync(path.join(dist, 'og.png'), icons.og());
+fs.writeFileSync(path.join(dist, 'apple-touch-icon.png'), icons.icon(180));
+fs.writeFileSync(path.join(dist, 'favicon.ico'), icons.ico([16, 32, 48]));
+if (!fs.existsSync(path.join(stat, 'og.png'))) fs.writeFileSync(path.join(dist, 'og.png'), icons.og());
 // Search engines: robots.txt and a sitemap. The site is one page; Privacy and Terms are
 // in-page views (#privacy, #terms), which sitemaps cannot list as separate URLs.
 const origin = site || 'https://northpolequill.com';

@@ -12,7 +12,7 @@ node build.js          # writes dist/index.html and the icons
 
 Open `dist/index.html` in a browser. Screenshots from the headless flows live in `docs/`.
 
-Asset paths are relative (`favicon.svg`, `manifest.webmanifest`, `icon-192.png`), so the same build works at a GitHub Pages project URL such as `https://<user>.github.io/north-pole-post/` and at the root of a custom domain.
+Asset paths are relative (`favicon.ico`, `favicon.svg`, `manifest.webmanifest`, `icon-48.png` and the other icons), so the same build works at a GitHub Pages project URL such as `https://<user>.github.io/north-pole-post/` and at the root of a custom domain.
 
 ## Frontend config
 
