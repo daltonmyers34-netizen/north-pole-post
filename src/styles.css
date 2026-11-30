@@ -440,3 +440,31 @@ p { margin: 0; }
   /* Keep the seal button on screen; the footer returns on every other view. */
   body:has(#v-write:not([hidden])) .sitefoot { display: none; }
 }
+
+/* ---------- GROWN-UPS FIRST (first-visit welcome gate) ---------- */
+.welcome-gate { position: fixed; inset: 0; z-index: 200; background: radial-gradient(120% 80% at 50% 0%, rgba(111,232,196,.18), transparent 60%), rgba(6,12,32,.9); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.wg-scroll { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); }
+.wg-card { position: relative; margin: auto; width: 100%; max-width: 520px; padding: 30px 22px 22px; color: var(--ink); background: var(--grain), linear-gradient(180deg, #fffaf0, var(--paper)); border-radius: 10px; border: 10px solid transparent; border-image: repeating-linear-gradient(-45deg, var(--red) 0 12px, #fffaf0 12px 22px, #1d5a45 22px 34px, #fffaf0 34px 44px) 10; box-shadow: 0 30px 80px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 12px; animation: wg-in .7s cubic-bezier(.2,.9,.25,1.15) both; }
+@keyframes wg-in { from { opacity: 0; transform: translateY(40px) rotate(-2deg) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wg-card { animation: none; } }
+.wg-stamp { position: absolute; top: 12px; right: 12px; width: 58px; height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--red); color: var(--gold); font: 800 .7rem/1 var(--font-body); letter-spacing: .08em; border: 4px dotted #fffaf0; outline: 2px solid var(--red); transform: rotate(6deg); }
+.wg-postmark { position: absolute; top: 18px; right: 70px; width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(21,57,43,.45); color: rgba(21,57,43,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 .58rem/1.15 var(--font-body); text-transform: uppercase; letter-spacing: .06em; transform: rotate(-14deg); pointer-events: none; }
+.wg-postmark b { font-size: .72rem; }
+.wg-kicker { margin: 0; font-weight: 800; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--red); max-width: 60%; }
+.wg-card h2 { font-size: clamp(1.9rem, 8.4vw, 2.6rem); color: var(--red-deep); white-space: nowrap; margin-top: 18px; }
+.wg-sub { margin: 0; font-family: var(--font-kid); font-size: 1.45rem; line-height: 1.2; color: var(--kid-ink); }
+.wg-body { margin: 0; font-size: .95rem; color: #3b4a42; }
+.wg-form { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.wg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.wg-row label { font-weight: 800; font-size: 1.15rem; }
+#wg-answer { width: 120px; min-height: 54px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: inherit; font-size: 1.5rem; font-weight: 800; text-align: center; }
+#wg-answer:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.wg-card .check { background: #fff; color: var(--ink); border-color: var(--red); }
+.wg-card .check:has(input:checked) { background: #fff4d6; border-color: #1d5a45; }
+.wg-card .check a { color: var(--red-deep); }
+.wg-card .check .bigcheck { border-color: var(--red); }
+.wg-card .check .bigcheck:checked { background-color: var(--gold); border-color: #1d5a45; }
+.wg-card .formmsg { color: var(--red-deep); min-height: 1.2em; margin: 0; }
+.wg-go { align-self: stretch; font-size: 1.2rem; min-height: 58px; }
+.wg-foot { margin: 0; text-align: center; font-size: .85rem; color: #5b675f; }
+body.wg-open { overflow: hidden; }

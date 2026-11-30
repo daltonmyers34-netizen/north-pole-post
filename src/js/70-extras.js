@@ -178,7 +178,7 @@ function openMailbox() {
 let gateAnswer = 0;
 function openGrown() {
   show('grown');
-  if (!openGrown.ok) { const q = grownUpQuestion(); gateAnswer = q.a; $('#gate-q').textContent = q.q; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate-check').checked = false; const agreed = consentOk(); $('#gate-agree').hidden = agreed; $('#gate-agreed').hidden = !agreed; $('#gate').hidden = false; $('#grown').hidden = true; }
+  if (!openGrown.ok) { const q = grownUpQuestion(); gateAnswer = q.a; $('#gate-q').textContent = q.q; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate-check').checked = false; const ok = agreed(); $('#gate-agree').hidden = ok; $('#gate-agreed').hidden = !ok; $('#gate').hidden = false; $('#grown').hidden = true; }
   else renderGrown();
 }
 function syncSettings() {
@@ -216,9 +216,9 @@ function initExtras() {
   $('#gate-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (parseInt($('#gate-answer').value, 10) !== gateAnswer) { $('#gate-msg').textContent = 'Not quite. Try again.'; $('#gate-answer').select(); return; }
-    if (!consentOk()) {
+    if (!agreed()) {
       if (!$('#gate-check').checked) { $('#gate-msg').textContent = 'Please tick the box to agree to the Privacy policy and Terms.'; $('#gate-check').focus(); return; }
-      store.set('consent', { v: CONSENT_V, at: Date.now() });
+      store.set('consent', { v: CONSENT_V, at: Date.now() }); sessionAgreed = true;
     }
     openGrown.ok = true; renderGrown();
   });

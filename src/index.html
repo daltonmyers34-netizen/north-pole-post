@@ -327,7 +327,7 @@
         <p>We do not store letter text, pictures, names, or replies on our servers. The only server record is a short-lived counter used to limit how many letters one connection can send. That counter is keyed by a one-way hash of the network address, not by the address itself, and old counters are deleted after a few days. There is also a site-wide daily cap so the service cannot run away. We do not log what a letter says.</p>
         <p>On this device, letters, replies, grown-up notes, settings, and the record that a grown-up agreed are kept in the browser's localStorage. They stay in this browser until you clear the site's data. They are not an account, and they do not follow the child to another device.</p>
         <h3>Grown-up agreement</h3>
-        <p>Before the first letter is sent, a parent or guardian confirms they are the grown-up, answers a simple question, and agrees to this policy and the terms. Looking around the page, finding elves, and opening the calendar do not send anything to the AI.</p>
+        <p>The first time the site opens on a device, before a child starts writing, a parent or guardian answers a simple question and agrees to this policy and the terms. That agreement is saved in this browser so it is asked only once. Looking around the page, finding elves, and opening the calendar do not send anything to the AI.</p>
         <h3>Children</h3>
         <p>This site is meant to be used with a grown-up. It is built to collect as little as possible. We do not show ads, and we do not sell information.</p>
         <h3>Contact</h3>
@@ -446,22 +446,26 @@
   </footer>
 </div>
 
-<div class="modal" id="consent" hidden role="dialog" aria-modal="true" aria-labelledby="consent-title">
-  <div class="modal-card">
-    <h3 id="consent-title">A grown-up says yes</h3>
-    <p>Before the first letter goes to Santa, a parent or guardian needs to agree. Looking around, finding elves, and opening the calendar do not need this.</p>
-    <p>The letter and any picture are sent to an AI service to write the reply. They are saved on this device. Our server keeps only a short counter so one connection cannot send too many letters. It does not keep the letter.</p>
-    <p class="consent-links"><button type="button" class="linkbtn" id="consent-read-privacy">Read the privacy policy</button><button type="button" class="linkbtn" id="consent-read-terms">Read the terms</button></p>
-    <form id="consent-form" class="consent-form">
-      <label for="consent-answer" id="consent-q">What is 12 plus 20?</label>
-      <input id="consent-answer" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="consent-msg">
-      <label class="check" for="consent-check"><input type="checkbox" id="consent-check" class="bigcheck"><span>I am the parent or guardian, and I agree to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a>.</span></label>
-      <p class="formmsg" id="consent-msg" role="status"></p>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-ghost" id="consent-no">Not now</button>
-        <button type="submit" class="btn btn-wax">I agree</button>
-      </div>
-    </form>
+<div class="welcome-gate" id="welcome-gate" hidden role="dialog" aria-modal="true" aria-labelledby="wg-title" aria-describedby="wg-sub">
+  <div class="wg-scroll">
+    <div class="wg-card">
+      <div class="wg-stamp" aria-hidden="true"><svg viewBox="0 0 40 40" width="40" height="40"><path d="M20 6l3.6 8.4 9.1.7-6.9 6 2.1 8.9L20 25.2 12.1 30l2.1-8.9-6.9-6 9.1-.7z" fill="currentColor"/></svg><span>N.P.</span></div>
+      <div class="wg-postmark" aria-hidden="true"><span>North Pole</span><b>Grown-ups</b><span>first class</span></div>
+      <p class="wg-kicker">A note for the grown-up</p>
+      <h2 id="wg-title" tabindex="-1">Grown-ups first!</h2>
+      <p class="wg-sub" id="wg-sub">A quick check before your little one writes to Santa.</p>
+      <p class="wg-body">Letters and any drawings or photos are sent to an AI service to write Santa's reply. They are saved on this device, not on our server. Our server keeps only a short counter so one connection cannot send too many letters.</p>
+      <form id="wg-form" class="wg-form" novalidate>
+        <div class="wg-row">
+          <label for="wg-answer" id="wg-q">What is 12 plus 20?</label>
+          <input id="wg-answer" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" aria-describedby="wg-msg">
+        </div>
+        <label class="check" id="wg-agree" for="wg-check"><input type="checkbox" id="wg-check" class="bigcheck"><span>I am the parent or guardian, and I agree to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a>.</span></label>
+        <p class="formmsg" id="wg-msg" role="status"></p>
+        <button type="submit" class="btn btn-wax wg-go">Let's go to the North Pole</button>
+      </form>
+      <p class="wg-foot">You only do this once on this device.</p>
+    </div>
   </div>
 </div>
 

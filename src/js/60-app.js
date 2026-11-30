@@ -35,9 +35,11 @@ Your friend at the top of the world,`,
 
 let view = 'home', mode = 'type', photoBlob = null, heroScribe = null, R = null, wireI = 0, elfTimer = 0, aloudState = 'idle', writer = 'santa';
 let legalFrom = '';
-let consentOpen = null, consentPromise = null, consentAnswer = 0, globeShakes = 0, markTaps = 0;
+let welcomeAnswer = 0, welcomeNext = null, sessionAgreed = false, globeShakes = 0, markTaps = 0;
 
 function show(name) {
+  // Fallback: if the agreement is missing (storage cleared mid-visit), ask before writing starts.
+  if (name === 'write' && !agreed()) { openWelcome(() => show('write')); return; }
   if (view === 'reply' && name !== 'reply') stopReply();
   if (view === 'advent' && name !== 'advent' && jokeScribe) jokeScribe.stop();
   for (const v of $$('.view')) v.hidden = v.dataset.view !== name;
@@ -50,8 +52,8 @@ function show(name) {
   if (name === 'write') { requestAnimationFrame(() => Sketch.resize()); rememberLine(); }
   if (name === 'home') { if (heroScribe) heroScribe.relayout(); else initHero(); }
   const backP = $('#privacy-return'), backT = $('#terms-return');
-  if (backP) backP.hidden = name !== 'privacy' || !(consentOpen || legalFrom === 'gate');
-  if (backT) backT.hidden = name !== 'terms' || !(consentOpen || legalFrom === 'gate');
+  if (backP) backP.hidden = name !== 'privacy' || !legalFrom;
+  if (backT) backT.hidden = name !== 'terms' || !legalFrom;
 }
 
 /* ----- home ----- */
@@ -187,25 +189,36 @@ function rememberLine() {
     ? `Santa still remembers ${name}${wish ? ', and the wish for ' + wish : ''}.`
     : `Santa still has your last letter${wish ? ', the one about ' + wish : ''}.`;
 }
-function showConsent() { $('#consent').hidden = false; const inp = $('#consent-answer'); if (inp) inp.focus(); }
-function closeConsent(ok) {
-  $('#consent').hidden = true;
-  const resolve = consentOpen;
-  consentOpen = null;
-  consentPromise = null;
-  if (resolve) resolve(!!ok);
+/* ----- grown-ups first: the one-time agreement, shown before anything else ----- */
+function agreed() { return consentOk() || sessionAgreed; }
+function welcomeIsOpen() { const g = $('#welcome-gate'); return !!g && !g.hidden; }
+function setWelcomeVisible(on) {
+  $('#welcome-gate').hidden = !on;
+  document.body.classList.toggle('wg-open', on);
+  const app = $('#app');
+  if (on) { app.setAttribute('inert', ''); app.setAttribute('aria-hidden', 'true'); }
+  else { app.removeAttribute('inert'); app.removeAttribute('aria-hidden'); }
 }
-function ensureConsent() {
-  if (consentOk()) return Promise.resolve(true);
-  if (consentPromise) { showConsent(); return consentPromise; }
-  const q = grownUpQuestion();
-  consentAnswer = q.a;
-  $('#consent-q').textContent = q.q;
-  $('#consent-answer').value = '';
-  $('#consent-check').checked = false;
-  $('#consent-msg').textContent = '';
-  consentPromise = new Promise((resolve) => { consentOpen = resolve; showConsent(); });
-  return consentPromise;
+function openWelcome(next, keep) {
+  if (next !== undefined) welcomeNext = next;
+  if (!keep) {
+    const q = grownUpQuestion();
+    welcomeAnswer = q.a;
+    $('#wg-q').textContent = q.q;
+    $('#wg-answer').value = '';
+    $('#wg-check').checked = false;
+    $('#wg-msg').textContent = '';
+  }
+  setWelcomeVisible(true);
+  const h = $('#wg-title'); if (h) try { h.focus({ preventScroll: true }); } catch (e) {}
+}
+function passWelcome() {
+  sessionAgreed = true;
+  store.set('consent', { v: CONSENT_V, at: Date.now() });
+  setWelcomeVisible(false);
+  Sound.chime(2); FX.confetti(60);
+  const next = welcomeNext; welcomeNext = null;
+  if (next) next();
 }
 async function send() {
   const btn = $('#btn-send');
@@ -218,8 +231,8 @@ async function send() {
     const kp = $('#kidpaper'); kp.classList.remove('shake'); void kp.offsetWidth; kp.classList.add('shake'); Sound.poof(); return;
   }
   btn.disabled = true;
-  const agreed = await ensureConsent();
-  if (!agreed) { btn.disabled = false; return; }
+  // The agreement was given before writing started. Re-save it if storage was cleared mid-letter.
+  if (sessionAgreed && !consentOk()) store.set('consent', { v: CONSENT_V, at: Date.now() });
   const letter = { id: Date.now().toString(36), ts: Date.now(), from: S.name, mode, voice: writer, text: mode === 'type' ? text : '', seed: Math.floor(Math.random() * 1e9), read: true, done: [false, false, false] };
   try {
     if (mode === 'type') letter.thumb = typedThumb(text, S.name);
@@ -519,6 +532,7 @@ function initApp() {
   ['wheel', 'touchmove'].forEach((ev) => window.addEventListener(ev, () => { if (R && R.scribe) R.scribe.userMoved(); }, { passive: true }));
   // taps on the scene itself
   window.addEventListener('pointerdown', (e) => {
+    if (welcomeIsOpen()) return;
     if (e.target.closest('button, a, input, textarea, label, select, .santapaper, .kidpaper, .modal, .panel, .missions, .roll, .env-stage, .cert-wrap, .spotted, .writing-bar, .postmark, .legal, .sitefoot, .flight')) return;
     Scene.tap(e.clientX, e.clientY);
   });
@@ -568,39 +582,49 @@ function initApp() {
     clock.addEventListener('click', spin);
     clock.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spin(); } });
   }
-  const openLegal = (name, from) => { legalFrom = from || ''; if ($('#consent') && consentOpen) $('#consent').hidden = true; history.replaceState(null, '', '#' + name); show(name); };
+  const openLegal = (name, from) => {
+    legalFrom = from || '';
+    if (legalFrom === 'welcome') setWelcomeVisible(false);
+    history.replaceState(null, '', '#' + name);
+    show(name);
+  };
   // Privacy and Terms links inside the agreement rows. Opening one must not tick the box.
-  for (const a of $$('[data-legal]')) a.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openLegal(a.dataset.legal, a.closest('#gate') ? 'gate' : ''); });
+  for (const a of $$('[data-legal]')) a.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    openLegal(a.dataset.legal, a.closest('#welcome-gate') ? 'welcome' : a.closest('#gate') ? 'gate' : '');
+  });
   const privacyLink = $('#link-privacy'), termsLink = $('#link-terms');
   if (privacyLink) privacyLink.addEventListener('click', (e) => { e.preventDefault(); openLegal('privacy'); });
   if (termsLink) termsLink.addEventListener('click', (e) => { e.preventDefault(); openLegal('terms'); });
   const grownPrivacy = $('#grown-privacy'), grownTerms = $('#grown-terms');
   if (grownPrivacy) grownPrivacy.addEventListener('click', (e) => { e.preventDefault(); openLegal('privacy'); });
   if (grownTerms) grownTerms.addEventListener('click', (e) => { e.preventDefault(); openLegal('terms'); });
-  const crp = $('#consent-read-privacy'), crt = $('#consent-read-terms');
-  if (crp) crp.addEventListener('click', () => openLegal('privacy'));
-  if (crt) crt.addEventListener('click', () => openLegal('terms'));
-  const backToConsent = () => {
+  const backFromLegal = () => {
     history.replaceState(null, '', location.pathname + location.search);
-    if (legalFrom === 'gate' && !consentOpen) { legalFrom = ''; show('grown'); return; }
-    legalFrom = ''; show('write'); showConsent();
+    const from = legalFrom; legalFrom = '';
+    if (from === 'gate') { show('grown'); return; }
+    show('home');
+    if (from === 'welcome') openWelcome(undefined, true);
   };
   const pr = $('#privacy-return'), tr = $('#terms-return');
-  if (pr) pr.addEventListener('click', backToConsent);
-  if (tr) tr.addEventListener('click', backToConsent);
-  const consentForm = $('#consent-form');
-  if (consentForm) consentForm.addEventListener('submit', (e) => {
+  if (pr) pr.addEventListener('click', backFromLegal);
+  if (tr) tr.addEventListener('click', backFromLegal);
+  // While the agreement is missing, the legal pages' other exits lead back to the gate too.
+  for (const b of $$('#v-privacy [data-home], #v-terms [data-home]')) b.addEventListener('click', () => { if (!agreed()) { legalFrom = ''; openWelcome(undefined, true); } });
+  $('#wg-check').addEventListener('change', () => { $('#wg-msg').textContent = ''; });
+  $('#wg-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const msg = $('#consent-msg');
-    if (parseInt($('#consent-answer').value, 10) !== consentAnswer) { msg.textContent = 'Not quite. A grown-up can try the sum again.'; $('#consent-answer').focus(); return; }
-    if (!$('#consent-check').checked) { msg.textContent = 'Please tick the box if you are the grown-up and you agree.'; return; }
-    store.set('consent', { v: CONSENT_V, at: Date.now() });
-    closeConsent(true);
+    const msg = $('#wg-msg');
+    if (parseInt($('#wg-answer').value, 10) !== welcomeAnswer) { msg.textContent = 'Not quite. A grown-up can try that one again.'; $('#wg-answer').focus(); $('#wg-answer').select(); return; }
+    if (!$('#wg-check').checked) { msg.textContent = 'Please tick the box to agree to the Privacy policy and Terms.'; $('#wg-check').focus(); return; }
+    passWelcome();
   });
-  const consentNo = $('#consent-no');
-  if (consentNo) consentNo.addEventListener('click', () => closeConsent(false));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#consent') && !$('#consent').hidden) closeConsent(false); });
-  if (location.hash === '#privacy' || location.hash === '#terms') show(location.hash.slice(1));
+  // Escape and stray keys never dismiss the gate.
+  document.addEventListener('keydown', (e) => { if (welcomeIsOpen() && e.key === 'Escape') e.preventDefault(); }, true);
+  if (location.hash === '#privacy' || location.hash === '#terms') {
+    if (!agreed()) legalFrom = 'welcome';
+    show(location.hash.slice(1));
+  } else if (!agreed()) openWelcome(null);
   const startHero = () => { if (!heroScribe) initHero(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(startHero, 250)); else setTimeout(startHero, 400);
   setTimeout(startHero, 1500);
