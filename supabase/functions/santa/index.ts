@@ -119,15 +119,25 @@ Deno.serve(async (req) => {
   }
 
   const budget = await spendAllowed();
-  if (!budget.ok) return json({ code: budget.code || "rate_limited" }, 429, cors);
+  if (!budget.ok) {
+    bump("budget_stop");
+    return json({ code: budget.code || "rate_limited" }, 429, cors);
+  }
 
   const slot = await takeSlot(await ipKey(req), kind);
-  if (!slot.ok) return json({ code: slot.code || "error" }, slot.code === "rate_limited" ? 429 : 503, cors);
+  if (!slot.ok) {
+    if (slot.code === "rate_limited") bump("rate_limited");
+    return json({ code: slot.code || "error" }, slot.code === "rate_limited" ? 429 : 503, cors);
+  }
+  bump("req_" + kind);
 
   let gentle = false;
   if (kind === "letter" || kind === "pps") {
-    const verdict = await moderate(key, childExcerpt(prompt), kind === "letter" ? images : []);
-    if (verdict === "BLOCK") return json({ code: "refused" }, 400, cors);
+    const verdict = await moderate(key, childExcerpt(prompt), kind === "letter" ? images : [], kind);
+    if (verdict === "BLOCK") {
+      bump("mod_block");
+      return json({ code: "refused" }, 400, cors);
+    }
     gentle = verdict === "GENTLE";
   }
 
@@ -148,12 +158,14 @@ Deno.serve(async (req) => {
     upstream = await anthropic(upstreamBody, key);
   } catch (_e) {
     console.error("santa upstream network");
+    bump("upstream_error");
     return json({ code: "error" }, 502, cors);
   }
   if (!upstream.ok || !upstream.body) {
     const detail = await upstream.text().catch(() => "");
     const code = codeFor(upstream.status, detail);
     console.error("santa upstream", upstream.status, code);
+    bump("upstream_error");
     return json({ code }, httpFor(code), cors);
   }
 
@@ -198,7 +210,9 @@ Deno.serve(async (req) => {
       };
       const finish = (obj: unknown) => {
         if (closed) return;
-        rememberSpend(model, usage);
+        rememberSpend(model, usage, kind);
+        const o = obj as { error?: boolean; code?: string };
+        if (o && o.error) bump(o.code === "refused" ? "model_refused" : "upstream_error");
         send(obj);
         closed = true;
         try { controller.close(); } catch (_e) { /* already closed */ }
@@ -312,7 +326,7 @@ async function anthropic(body: Record<string, unknown>, key: string): Promise<Re
   return res;
 }
 
-async function moderate(key: string, excerpt: string, images: string[]): Promise<"OK" | "GENTLE" | "BLOCK"> {
+async function moderate(key: string, excerpt: string, images: string[], kind: string): Promise<"OK" | "GENTLE" | "BLOCK"> {
   const payload: Record<string, unknown> = {
     model: MODEL_QUICK,
     max_tokens: MAX_TOKENS.moderate,
@@ -327,7 +341,7 @@ async function moderate(key: string, excerpt: string, images: string[]): Promise
       return "OK"; // the strict system prompt still wraps the reply
     }
     const data = await res.json();
-    rememberSpend(MODEL_QUICK, usageFrom(data?.usage));
+    rememberSpend(MODEL_QUICK, usageFrom(data?.usage), kind);
     const text = (data.content || []).filter((b: { type?: string }) => b.type === "text").map((b: { text?: string }) => b.text || "").join(" ");
     const word = text.trim().toUpperCase().split(/\s+/)[0] || "";
     if (word.startsWith("BLOCK")) return "BLOCK";
@@ -469,10 +483,19 @@ function waitUntil(task: Promise<unknown>): void {
   else task.catch(() => {});
 }
 
-function rememberSpend(model: string, usage: TokenUsage): void {
+function rememberSpend(model: string, usage: TokenUsage, kind: string): void {
   const usd = costUsd(model, usage);
   if (usd <= 0) return;
   waitUntil(addSpend(usd));
+  bump("cost_" + kind, 0, usd);
+}
+
+// Daily server counters for the admin dashboard (America/New_York day). Counts only,
+// never letter text. Best effort: a failure here must never affect a letter.
+function bump(metric: string, n = 1, usd = 0): void {
+  waitUntil(
+    serviceRpc("npp_bump", { p_metric: metric, p_n: n, p_usd: usd }).catch(() => {}),
+  );
 }
 
 async function serviceRpc(name: string, body: Record<string, unknown>): Promise<{ ok: boolean; status: number; data: unknown }> {

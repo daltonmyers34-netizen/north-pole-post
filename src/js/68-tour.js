@@ -54,6 +54,7 @@ function offerTour() {
 function closeOffer() { $('#tour-offer').hidden = true; if (!Tour.open) setAppInert(false); }
 
 function startTour() {
+  Track.ev('tour_started');
   closeOffer();
   if (view !== 'home') show('home');
   Tour.steps = tourSteps(); Tour.i = 0; Tour.open = true;
@@ -186,7 +187,7 @@ let cocoaThanksPending = false;
 function readCocoaThanks() {
   const q = new URLSearchParams(location.search);
   if (q.get('thanks') !== 'cocoa') return;
-  cocoaThanksPending = true;
+  cocoaThanksPending = true; Track.ev('cocoa_thanks');
   q.delete('thanks');
   const rest = q.toString();
   history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);

@@ -1,6 +1,13 @@
 # North Pole Quill. This Supabase project is shared with Embive.
-# Only the santa function is configured here. Do not add project-wide settings
+# Only the npp functions are configured here. Do not add project-wide settings
 # that would rewrite the remote project.
 
 [functions.santa]
+verify_jwt = false
+
+[functions.npp-track]
+verify_jwt = false
+
+# Does its own authentication (password hash in Vault, signed short-lived token).
+[functions.npp-admin]
 verify_jwt = false

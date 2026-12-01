@@ -76,6 +76,9 @@ ${urls.map((u) => `  <url>
 </urlset>
 `);
 fs.copyFileSync(path.join(src, 'pages', 'guide.css'), path.join(dist, 'guide.css'));
+// Private admin dashboard. noindex, not in the sitemap, not cached by the service worker.
+fs.mkdirSync(path.join(dist, 'admin'), { recursive: true });
+fs.copyFileSync(path.join(src, 'admin', 'index.html'), path.join(dist, 'admin', 'index.html'));
 for (const page of pages) {
   const htmlPage = renderPage(page, origin);
   assertPage(htmlPage, page);

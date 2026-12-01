@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elf report · North Pole Quill</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a1533">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --night: #0a1533; --night-2: #14285a; --aurora: #6fe8c4; --gold: #f4c463; --red: #c5372c; --red-deep: #8f1f18;
+  --paper: #f7ecd4; --ink: #15392b; --snow: #eef3ff; --snow-dim: #b9c6ea;
+  --card: rgba(20, 40, 90, .55); --line: rgba(185, 198, 234, .18);
+  --font-display: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-body: 'Nunito', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; color: var(--snow); font: 500 16px/1.5 var(--font-body);
+  background:
+    radial-gradient(90% 40% at 88% -8%, rgba(111, 232, 196, .2), transparent 60%),
+    radial-gradient(70% 36% at 0% 0%, rgba(20, 40, 90, .9), transparent 55%),
+    var(--night);
+  background-attachment: fixed;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+.stars { position: fixed; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 34% 8%, #fff, transparent), radial-gradient(1.5px 1.5px at 71% 14%, #f4c463, transparent), radial-gradient(1px 1px at 88% 30%, #fff, transparent), radial-gradient(1px 1px at 52% 26%, #fff, transparent), radial-gradient(1.5px 1.5px at 8% 52%, #fff, transparent), radial-gradient(1px 1px at 93% 64%, #fff, transparent); }
+main { position: relative; max-width: 760px; margin: 0 auto; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; letter-spacing: .005em; }
+h1 { font-size: clamp(1.45rem, 6vw, 1.9rem); line-height: 1.1; }
+h2 { font-size: 1.15rem; color: var(--gold); margin-bottom: 10px; }
+.top { display: flex; align-items: center; gap: 12px; margin: 6px 0 14px; }
+.top svg { flex: none; }
+.top .sub { color: var(--snow-dim); font-size: .85rem; }
+.top .spacer { flex: 1; }
+button { font: inherit; cursor: pointer; }
+.btn { border: 0; border-radius: 12px; padding: 11px 18px; font-weight: 800; color: #fff; background: var(--red); box-shadow: 0 2px 0 var(--red-deep); min-height: 44px; }
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn.ghost { background: transparent; color: var(--snow); border: 1px solid var(--line); box-shadow: none; padding: 8px 12px; min-height: 40px; font-weight: 700; font-size: .9rem; }
+.btn[disabled] { opacity: .6; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; backdrop-filter: blur(2px); }
+.login { max-width: 420px; margin: 18vh auto 0; text-align: center; }
+.login h1 { margin: 6px 0 4px; }
+.login p { color: var(--snow-dim); margin: 0 0 14px; }
+input[type=password] { width: 100%; font: inherit; font-size: 1rem; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(10, 21, 51, .8); color: var(--snow); margin-bottom: 12px; }
+input:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.err { color: #ffb4a8; min-height: 1.4em; margin: 8px 0 0; font-size: .92rem; }
+.tabs { display: flex; gap: 6px; margin: 0 0 14px; background: rgba(10, 21, 51, .6); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+.tabs button { flex: 1; border: 0; background: transparent; color: var(--snow-dim); padding: 9px 4px; border-radius: 10px; font-weight: 800; min-height: 42px; }
+.tabs button[aria-pressed=true] { background: var(--gold); color: #3a2a06; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 4px; text-align: right; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--snow-dim); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+tbody tr { border-top: 1px solid var(--line); }
+tbody td:first-child { color: var(--snow); }
+tbody td { font-weight: 800; font-size: 1.05rem; }
+td small { display: block; color: var(--snow-dim); font-weight: 500; font-size: .74rem; line-height: 1.2; }
+.funnel .row { display: grid; grid-template-columns: 92px 1fr 62px; gap: 10px; align-items: center; margin: 9px 0; font-size: .92rem; }
+.funnel .bar { height: 22px; background: rgba(10, 21, 51, .7); border-radius: 8px; overflow: hidden; }
+.funnel .bar i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--aurora), #3dbf9d); min-width: 3px; }
+.funnel .row:nth-child(n+4) .bar i { background: linear-gradient(90deg, var(--gold), #e0a63a); }
+.funnel .num { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.funnel .num small { display: block; color: var(--snow-dim); font-weight: 500; font-size: .72rem; line-height: 1; }
+.chart { width: 100%; height: auto; display: block; }
+.legend { display: flex; gap: 14px; font-size: .82rem; color: var(--snow-dim); margin-top: 6px; flex-wrap: wrap; }
+.legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--c); }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.list li:first-child { border-top: 0; }
+.list b { font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.meter { height: 16px; border-radius: 10px; background: rgba(10, 21, 51, .8); overflow: hidden; border: 1px solid var(--line); margin: 10px 0 8px; }
+.meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--aurora), var(--gold) 70%, var(--red)); min-width: 2px; }
+.big { font-family: var(--font-display); font-size: 1.9rem; font-weight: 600; line-height: 1.1; }
+.muted { color: var(--snow-dim); font-size: .88rem; }
+.note { color: var(--snow-dim); font-size: .85rem; margin: 10px 0 0; }
+details summary { cursor: pointer; font-weight: 800; color: var(--gold); min-height: 36px; display: flex; align-items: center; }
+.foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--snow-dim); font-size: .82rem; margin-top: 6px; }
+.foot .spacer { flex: 1; }
+[hidden] { display: none !important; }
+@media (min-width: 640px) { .two { grid-template-columns: 1fr 1fr; } .funnel .row { grid-template-columns: 120px 1fr 74px; } }
+@media (prefers-reduced-motion: no-preference) { .funnel .bar i, .meter i { transition: width .5s ease; } }
+</style>
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+<main>
+  <section id="login" class="card login" hidden>
+    <svg width="54" height="54" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#14285a"/><path d="M24 7l4.3 10.2 11 .9-8.4 7.2 2.6 10.7L24 30l-9.5 6 2.6-10.7-8.4-7.2 11-.9z" fill="#f4c463"/></svg>
+    <h1>Elf report</h1>
+    <p>North Pole Quill, for grown-ups only.</p>
+    <form id="login-form" autocomplete="off">
+      <label for="pw" class="muted" style="display:block;text-align:left;margin-bottom:6px">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <button class="btn" id="login-btn" type="submit" style="width:100%">Open the ledger</button>
+      <p class="err" id="login-err" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header class="top">
+      <svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#14285a"/><path d="M24 7l4.3 10.2 11 .9-8.4 7.2 2.6 10.7L24 30l-9.5 6 2.6-10.7-8.4-7.2 11-.9z" fill="#f4c463"/></svg>
+      <div><h1>Elf report</h1><div class="sub" id="updated">Loading…</div></div>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="refresh" type="button">Refresh</button>
+      <button class="btn ghost" id="signout" type="button">Sign out</button>
+    </header>
+
+    <div class="card">
+      <h2>The numbers</h2>
+      <table aria-label="Totals for today, the last 7 days, and all time">
+        <thead><tr><th scope="col"></th><th scope="col">Today</th><th scope="col">7 days</th><th scope="col">All time</th></tr></thead>
+        <tbody id="totals"></tbody>
+      </table>
+      <p class="note" id="totals-note"></p>
+    </div>
+
+    <div class="tabs" role="group" aria-label="Range for the sections below">
+      <button type="button" data-range="today" aria-pressed="false">Today</button>
+      <button type="button" data-range="week" aria-pressed="true">7 days</button>
+      <button type="button" data-range="all" aria-pressed="false">All time</button>
+    </div>
+
+    <div class="card funnel">
+      <h2>The journey</h2>
+      <div id="funnel"></div>
+      <p class="note" id="funnel-note"></p>
+    </div>
+
+    <div class="card">
+      <h2>Last 30 days</h2>
+      <div id="chart"></div>
+      <div class="legend"><span style="--c:#6fe8c4">Visitors</span><span style="--c:#f4c463">Letters sent</span></div>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <h2>Where visitors came from</h2>
+        <ul class="list" id="refs"></ul>
+        <h2 style="margin-top:16px">Link tags</h2>
+        <ul class="list" id="srcs"></ul>
+        <p class="note">Facebook's app often hides where a tap came from. Links with <b>?src=fb</b> (or Facebook's own click tag) are counted here instead. A guide-page visitor shows as g-for, g-draw, or g-safe, and the share button shows as share.</p>
+      </div>
+      <div class="card">
+        <h2>AI spend this month</h2>
+        <div class="big" id="spend-big">$0.00</div>
+        <div class="muted" id="spend-sub"></div>
+        <div class="meter" role="img" id="spend-meter" aria-label="Spend against the monthly cap"><i id="spend-fill" style="width:0"></i></div>
+        <div class="muted" id="spend-left"></div>
+        <ul class="list" id="server" style="margin-top:12px"></ul>
+        <div id="cost-chart" style="margin-top:12px"></div>
+        <p class="note">Cost per day, last 30 days. Counted when the letter is processed, so it can differ a few cents from the monthly meter.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Donations</h2>
+      <ul class="list" id="donate"></ul>
+      <p class="note">These are taps on the donate buttons, not money received. Stripe totals are not shown here because that needs a read-only Stripe key stored on the server. See Stripe's dashboard for payments, and Venmo for @DaltonMyers.</p>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Every tracked tap and screen</summary>
+        <ul class="list" id="events" style="margin-top:8px"></ul>
+      </details>
+    </div>
+
+    <div class="foot">
+      <button class="btn ghost" id="notrack" type="button"></button>
+      <span class="spacer"></span>
+      <span>Visitors are browser tabs, not people. No names, letters, or addresses are stored.</span>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://vgvasceikrpoflzaxgny.supabase.co/functions/v1/npp-admin';
+  var TOKEN_KEY = 'npp:admin';
+  var $ = function (s) { return document.querySelector(s); };
+  var range = 'week', data = null, cap = 50;
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function fmt(n) { n = Number(n) || 0; return n.toLocaleString('en-US'); }
+  function usd(n, d) { n = Number(n) || 0; return '$' + n.toFixed(d == null ? 2 : d); }
+  function pct(a, b) { return b > 0 ? Math.round(a / b * 100) + '%' : '–'; }
+  function ev(r, name) { return Number((r.events || {})[name]) || 0; }
+  function srv(r, metric) { var m = (r.server || {})[metric]; return m ? Number(m.n) || 0 : 0; }
+
+  function getToken() { try { var t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); if (t && t.exp > Date.now()) return t.token; } catch (e) {} return ''; }
+  function setToken(t, exp) { try { if (t) sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: t, exp: exp })); else sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+
+  function post(body) {
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); });
+  }
+
+  function showLogin(msg) { $('#app').hidden = true; $('#login').hidden = false; $('#login-err').textContent = msg || ''; $('#pw').value = ''; setTimeout(function () { try { $('#pw').focus(); } catch (e) {} }, 50); }
+  function showApp() { $('#login').hidden = true; $('#app').hidden = false; }
+
+  function load() {
+    var token = getToken();
+    if (!token) return showLogin();
+    $('#updated').textContent = 'Loading…';
+    post({ action: 'stats', token: token }).then(function (r) {
+      if (r.status === 401) { setToken(''); return showLogin('Signed out. Please sign in again.'); }
+      if (!r.body || !r.body.ok) { showApp(); $('#updated').textContent = 'Could not load the report. Tap Refresh to try again.'; return; }
+      data = r.body.stats; cap = Number(r.body.cap_usd) || 50;
+      showApp(); render();
+    }).catch(function () { showApp(); $('#updated').textContent = 'Could not reach the server. Tap Refresh to try again.'; });
+  }
+
+  var ROWS = [
+    ['Visitors', function (r) { return r.funnel ? r.funnel.visit : 0; }, 'browser tabs that opened the site'],
+    ['Letters started', function (r) { return ev(r, 'letter_started'); }],
+    ['Letters sent', function (r) { return ev(r, 'letter_sent'); }],
+    ['Replies shown', function (r) { return ev(r, 'reply_shown'); }],
+    ['Pictures drawn', function (r) { return ev(r, 'picture_drawn'); }, 'first stroke on the drawing page'],
+    ['Santa doodles', function (r) { return ev(r, 'doodle_shown'); }],
+    ['Keepsakes saved', function (r) { return ev(r, 'keepsake_saved'); }],
+    ['Share taps', function (r) { return ev(r, 'share_click'); }],
+    ['Donate taps', function (r) { return ev(r, 'donate_click'); }, 'Stripe and Venmo'],
+    ['Grown-ups opened', function (r) { return ev(r, 'grown_opened'); }],
+    ['Back from Stripe', function (r) { return ev(r, 'cocoa_thanks'); }, 'thank-you page after paying']
+  ];
+
+  function render() {
+    var R = data.ranges;
+    $('#updated').textContent = 'Updated ' + new Date(data.generated_at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET';
+    var body = $('#totals'); body.textContent = '';
+    ROWS.forEach(function (row) {
+      var tr = el('tr'), th = el('td'); th.textContent = row[0];
+      if (row[2]) th.appendChild(el('small', null, row[2]));
+      tr.appendChild(th);
+      ['today', 'week', 'all'].forEach(function (k) { tr.appendChild(el('td', null, fmt(row[1](R[k])))); });
+      body.appendChild(tr);
+    });
+    $('#totals-note').textContent = data.first_event ? 'Counting since ' + new Date(data.first_event).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }) + '. Days run midnight to midnight, Eastern time.' : 'No events yet.';
+
+    var r = R[range], f = r.funnel || {};
+    var steps = [['Visited', f.visit], ['Grown-up said yes', f.gate], ['Started a letter', f.started], ['Sent it', f.sent], ['Got a reply', f.reply]];
+    var fun = $('#funnel'); fun.textContent = '';
+    steps.forEach(function (s, i) {
+      var row = el('div', 'row'), bar = el('div', 'bar'), fill = el('i'), num = el('div', 'num', fmt(s[1]));
+      fill.style.width = (f.visit > 0 ? Math.max(0, Math.min(100, (s[1] || 0) / f.visit * 100)) : 0) + '%';
+      bar.appendChild(fill);
+      num.appendChild(el('small', null, i === 0 ? '' : pct(s[1], f.visit)));
+      row.appendChild(el('div', null, s[0])); row.appendChild(bar); row.appendChild(num);
+      fun.appendChild(row);
+    });
+    var modes = r.modes || {}, kinds = ['type', 'draw', 'photo'].filter(function (k) { return modes[k]; }).map(function (k) { return fmt(modes[k]) + ' ' + ({ type: 'typed', draw: 'drawn', photo: 'photo' })[k]; });
+    $('#funnel-note').textContent = 'Each step counts only tabs that made it through the one before. Returning visitors skip the question and count as yes.' + (kinds.length ? ' Letters by kind: ' + kinds.join(', ') + '.' : '');
+
+    list($('#refs'), r.referrers, 'ref', 'sessions', 'No visits yet.');
+    list($('#srcs'), r.sources, 'src', 'sessions', 'No tagged links yet.');
+    renderChart(); renderSpend(r);
+
+    var dn = $('#donate'); dn.textContent = '';
+    var d = r.donate || {};
+    [['Stripe taps', d.stripe], ['Venmo taps', d.venmo], ['Back from Stripe thank-you', ev(r, 'cocoa_thanks')]].forEach(function (x) { var li = el('li'); li.appendChild(el('span', null, x[0])); li.appendChild(el('b', null, fmt(x[1]))); dn.appendChild(li); });
+
+    var evs = $('#events'); evs.textContent = '';
+    var names = Object.keys(r.events || {}).sort(function (a, b) { return r.events[b] - r.events[a]; });
+    if (!names.length) evs.appendChild(el('li', null, 'Nothing yet.'));
+    names.forEach(function (n) { var li = el('li'); li.appendChild(el('span', null, n.replace(/_/g, ' '))); li.appendChild(el('b', null, fmt(r.events[n]))); evs.appendChild(li); });
+
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.range === range)); });
+  }
+
+  function list(ul, items, key, val, empty) {
+    ul.textContent = '';
+    if (!items || !items.length) { ul.appendChild(el('li', null, empty)); return; }
+    items.forEach(function (it) { var li = el('li'); li.appendChild(el('span', null, it[key])); li.appendChild(el('b', null, fmt(it[val]))); ul.appendChild(li); });
+  }
+
+  var NS = 'http://www.w3.org/2000/svg';
+  function s(tag, attrs, text) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; }
+
+  function bars(host, days, series, opts) {
+    host.textContent = '';
+    var W = 640, H = opts.h || 170, L = 30, B = 22, T = 8, n = days.length, gw = (W - L) / n;
+    var max = 1; series.forEach(function (se) { days.forEach(function (d) { max = Math.max(max, Number(d[se.k]) || 0); }); });
+    max = opts.niceMax ? opts.niceMax(max) : (max < 4 ? 4 : Math.ceil(max / 4) * 4);
+    var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img', 'aria-label': opts.label });
+    [0, .5, 1].forEach(function (g) {
+      var y = T + (H - B - T) * (1 - g);
+      svg.appendChild(s('line', { x1: L, x2: W, y1: y, y2: y, stroke: 'rgba(185,198,234,.18)', 'stroke-width': 1 }));
+      svg.appendChild(s('text', { x: L - 5, y: y + 4, 'text-anchor': 'end', fill: '#b9c6ea', 'font-size': 11 }, opts.fmt(max * g)));
+    });
+    days.forEach(function (d, i) {
+      var x0 = L + i * gw, bw = series.length > 1 ? gw * .36 : gw * .62;
+      series.forEach(function (se, j) {
+        var v = Number(d[se.k]) || 0, h = (H - B - T) * v / max;
+        var x = series.length > 1 ? x0 + gw * .08 + j * (bw + gw * .06) : x0 + gw * .19;
+        var rect = s('rect', { x: x, y: H - B - h, width: bw, height: Math.max(h, v > 0 ? 2 : 0), rx: 2, fill: se.c });
+        rect.appendChild(s('title', {}, d.day + ': ' + opts.fmt(v) + ' ' + se.n));
+        svg.appendChild(rect);
+      });
+      if (i % 7 === 0 || i === n - 1) svg.appendChild(s('text', { x: x0 + gw / 2, y: H - 6, 'text-anchor': i === n - 1 ? 'end' : 'middle', fill: '#b9c6ea', 'font-size': 11 }, d.day.slice(5).replace('-', '/')));
+    });
+    host.appendChild(svg);
+  }
+
+  function renderChart() {
+    bars($('#chart'), data.daily, [{ k: 'sessions', c: '#6fe8c4', n: 'visitors' }, { k: 'letters', c: '#f4c463', n: 'letters sent' }], { label: 'Visitors and letters sent per day for the last 30 days', fmt: function (v) { return String(Math.round(v)); } });
+    bars($('#cost-chart'), data.daily, [{ k: 'cost', c: '#c5372c', n: 'AI cost' }], { h: 120, label: 'AI cost per day for the last 30 days', fmt: function (v) { return '$' + (v >= 10 ? v.toFixed(0) : v.toFixed(2)); }, niceMax: function (m) { return Math.max(0.04, Math.ceil(m * 20) / 20); } });
+  }
+
+  function renderSpend(r) {
+    var sp = data.spend || {}, used = Number(sp.total_usd) || 0, left = Math.max(cap - used, 0);
+    $('#spend-big').textContent = usd(used) + ' of ' + usd(cap, 0);
+    $('#spend-sub').textContent = (sp.month || '') + ' · resets on the 1st, Eastern time';
+    $('#spend-fill').style.width = Math.min(100, cap > 0 ? used / cap * 100 : 0) + '%';
+    $('#spend-meter').setAttribute('aria-label', usd(used) + ' spent of ' + usd(cap, 0));
+    $('#spend-left').textContent = usd(left) + ' left. Replies pause near the cap, and kids get the standby letter.';
+    var ul = $('#server'); ul.textContent = '';
+    var rows = [
+      ['Letters processed', srv(r, 'req_letter')], ['Santa doodles drawn by AI', srv(r, 'req_doodle')], ['Extra questions answered', srv(r, 'req_pps')],
+      ['Standby or paused (limits)', srv(r, 'rate_limited') + srv(r, 'budget_stop')], ['Letters declined by the safety check', srv(r, 'mod_block')], ['AI errors or refusals', srv(r, 'upstream_error') + srv(r, 'model_refused')]
+    ];
+    rows.forEach(function (x) { var li = el('li'); li.appendChild(el('span', null, x[0])); li.appendChild(el('b', null, fmt(x[1]))); ul.appendChild(li); });
+    var cost = 0; ['cost_letter', 'cost_doodle', 'cost_pps'].forEach(function (k) { var m = (r.server || {})[k]; if (m) cost += Number(m.usd) || 0; });
+    var li = el('li'); li.appendChild(el('span', null, 'AI cost in this range')); li.appendChild(el('b', null, usd(cost, 3))); ul.appendChild(li);
+    var lc = srv(r, 'req_letter'); if (lc > 0) { var l2 = el('li'); l2.appendChild(el('span', null, 'About per letter, all-in')); l2.appendChild(el('b', null, usd(cost / lc, 3))); ul.appendChild(l2); }
+  }
+
+  function noTrackLabel() { var on = false; try { on = localStorage.getItem('npp:notrack') === '1'; } catch (e) {} $('#notrack').textContent = on ? 'This browser is not counted. Count it again' : 'Do not count this browser'; return on; }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    $('#login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = $('#login-btn'), pw = $('#pw').value;
+      btn.disabled = true; $('#login-err').textContent = '';
+      post({ action: 'login', password: pw }).then(function (r) {
+        btn.disabled = false;
+        if (r.body && r.body.ok) { setToken(r.body.token, r.body.exp); $('#pw').value = ''; load(); return; }
+        $('#login-err').textContent = r.status === 429 ? 'Too many tries. Wait a few minutes.' : r.status === 401 ? 'That is not the password.' : 'Could not sign in right now.';
+      }).catch(function () { btn.disabled = false; $('#login-err').textContent = 'Could not reach the server.'; });
+    });
+    $('#refresh').addEventListener('click', load);
+    $('#signout').addEventListener('click', function () { setToken(''); data = null; showLogin(); });
+    $('#notrack').addEventListener('click', function () { try { if (noTrackLabel()) localStorage.removeItem('npp:notrack'); else localStorage.setItem('npp:notrack', '1'); } catch (e) {} noTrackLabel(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { range = b.dataset.range; if (data) render(); }); });
+    noTrackLabel();
+    load();
+  });
+})();
+</script>
+</body>
+</html>

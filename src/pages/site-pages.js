@@ -37,7 +37,7 @@ const handwritten = {
 const account = {
   q: 'Do I need an account or an email address?',
   a: [
-    'No. North Pole Quill does not ask for an email address, and there is no account to create. A short-lived counter, keyed to a one-way hash of the network address, limits how many letters one connection can send. Old counters are deleted after a few days.',
+    'No. North Pole Quill does not ask for an email address, and there is no account to create. A short-lived counter, keyed to a one-way hash of the network address, limits how many letters one connection can send. Old counters are deleted after a few days. The site also keeps anonymous usage counts, with no names, letter text, or addresses, and uses no cookies.',
   ],
 };
 
@@ -196,7 +196,7 @@ function renderPage(page, origin) {
     ${figure}
     ${renderBlocks(page.blocks)}
     ${renderFaqs(page.faqs)}
-    <p class="cta"><a class="btn" href="../">Write to Santa</a></p>
+    <p class="cta"><a class="btn" href="../?src=g-${esc(page.slug.split('-')[0])}">Write to Santa</a></p>
     <p class="note">That opens the writing desk. A grown-up agrees once on this device, and then a child can start.</p>
   </article>
 </main>
@@ -382,7 +382,7 @@ const pages = [
       { h2: 'Speech' },
       { p: 'Say it out loud uses the browser\'s speech recognition and writes the words into the letter. North Pole Quill sends that text, not an audio recording. The browser\'s own speech service may handle the audio. The button appears only when the browser offers speech recognition.' },
       { h2: 'What is stored on the server' },
-      { p: 'North Pole Quill does not store letter text, pictures, names, or replies on its servers, and it does not log what a letter says. The only server record of a visit is a short-lived counter used to limit how many letters one connection can send. That counter is keyed by a one-way hash of the network address, not by the address itself. Old counters are deleted after a few days. There is also a site-wide daily cap so the service cannot run away.' },
+      { p: 'North Pole Quill does not store letter text, pictures, names, or replies on its servers, and it does not log what a letter says. The server keeps a short-lived counter used to limit how many letters one connection can send, plus anonymous usage counts: an event name such as a page opening or a letter being sent, a few coarse labels, a random number made fresh for each browser tab, and the name of the website that sent the visitor. Those counts hold no names, letter text, pictures, or addresses, and the site uses no cookies and no outside analytics. A browser that sends Do Not Track is not counted. That counter is keyed by a one-way hash of the network address, not by the address itself. Old counters are deleted after a few days. There is also a site-wide daily cap so the service cannot run away.' },
       { h2: 'What stays on this device' },
       { p: 'Letters, replies, a small preview of a drawing or photo, grown-up notes, settings, calendar and stamp progress, and the record that a grown-up agreed are kept in this browser\'s localStorage. The full picture sent with a letter is not kept in that saved copy. These records stay in this browser until you clear the site\'s data. If many letters pile up, the mailbox on this device keeps the recent ones. They are not an account, and they do not follow the child to another device. A grown-up can delete letters from the grown-ups area, or clear this browser\'s data.' },
       { p: 'A draft of a typed letter is also saved on this device while it is being written.' },
@@ -425,7 +425,7 @@ const pages = [
         {
           q: 'What does North Pole Quill store?',
           a: [
-            'On the server, only a short-lived counter keyed by a one-way hash of the network address, plus a site-wide daily cap. Old counters are deleted after a few days. On this device, the letter, the reply, a small preview, grown-up notes, and settings stay in the browser until you clear them. The full picture is not kept in that saved copy.',
+            'On the server, only a short-lived counter keyed by a one-way hash of the network address, plus a site-wide daily cap. Old counters are deleted after a few days. The site also keeps anonymous usage counts, such as a page opening or a letter being sent, with no names, letter text, pictures, or addresses, and uses no cookies. On this device, the letter, the reply, a small preview, grown-up notes, and settings stay in the browser until you clear them. The full picture is not kept in that saved copy.',
           ],
         },
         {

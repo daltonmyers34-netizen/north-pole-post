@@ -1,6 +1,6 @@
 /* North Pole Quill shell. Network first, so a new deploy shows up.
    The API is a different origin and is never cached. */
-const CACHE = 'npp-shell-12';
+const CACHE = 'npp-shell-13';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './favicon.ico', './icon-48.png', './icon-96.png', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './og.png'];
 
 self.addEventListener('install', (event) => {
@@ -14,6 +14,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // The private admin page is never cached or served from the shell.
+  if (/\/admin(\/|$)/.test(url.pathname)) return;
   // Leave crawler files to the network, never cached.
   if (/\/(robots\.txt|sitemap\.xml)$/.test(url.pathname)) return;
   event.respondWith(

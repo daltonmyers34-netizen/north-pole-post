@@ -49,7 +49,7 @@ function show(name) {
   window.scrollTo(0, 0);
   const h = el2.querySelector('h2'); if (h && show.used) try { h.focus({ preventScroll: true }); } catch (e) {}
   show.used = true;
-  if (name === 'write') { requestAnimationFrame(() => Sketch.resize()); rememberLine(); }
+  if (name === 'write') { requestAnimationFrame(() => Sketch.resize()); rememberLine(); Track.first('write_opened'); }
   if (name === 'home') { if (heroScribe) heroScribe.relayout(); else initHero(); }
   const backP = $('#privacy-return'), backT = $('#terms-return');
   if (backP) backP.hidden = name !== 'privacy' || !legalFrom;
@@ -102,10 +102,10 @@ function setMode(m) {
 function initWrite() {
   const ta = $('#letter-text');
   ta.value = store.get('draft', '') || 'Dear Santa,\n\n';
-  ta.addEventListener('input', () => { clearTimeout(ta._t); ta._t = setTimeout(() => store.set('draft', ta.value), 400); });
+  ta.addEventListener('input', () => { Track.first('letter_started', { mode: 'type' }); clearTimeout(ta._t); ta._t = setTimeout(() => store.set('draft', ta.value), 400); });
   for (const b of $$('.seg-btn[data-mode]')) b.addEventListener('click', () => setMode(b.dataset.mode));
   const st = $('#starters');
-  STARTERS.forEach((s) => st.append(el('button', { class: 'chip', type: 'button', text: s, onclick: () => { const v = ta.value; ta.value = v + (v && !/\n$/.test(v) ? '\n' : '') + s + ' '; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight; store.set('draft', ta.value); Sound.pop(); } })));
+  STARTERS.forEach((s) => st.append(el('button', { class: 'chip', type: 'button', text: s, onclick: () => { Track.first('letter_started', { mode: 'type' }); const v = ta.value; ta.value = v + (v && !/\n$/.test(v) ? '\n' : '') + s + ' '; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight; store.set('draft', ta.value); Sound.pop(); } })));
   const cr = $('#crayons');
   Sketch.COLORS.forEach(([name, c], i) => cr.append(el('button', { class: 'crayon', type: 'button', role: 'radio', 'aria-checked': i === 0 ? 'true' : 'false', 'aria-label': name, style: `--c:${c}`, 'data-color': c })));
   cr.addEventListener('click', (e) => { const b = e.target.closest('.crayon'); if (!b) return; pickColor(b.dataset.color); });
@@ -117,12 +117,13 @@ function initWrite() {
   $('#btn-undo').addEventListener('click', () => { Sketch.undo(); Sound.pop(); });
   let clearArmed = 0;
   $('#btn-clear').addEventListener('click', (e) => { if (Sketch.isEmpty()) return; if (Date.now() - clearArmed < 3000) { Sketch.clear(); e.currentTarget.textContent = 'Start over'; clearArmed = 0; Sound.paper(); } else { clearArmed = Date.now(); e.currentTarget.textContent = 'Tap again to erase it all'; setTimeout(() => { $('#btn-clear').textContent = 'Start over'; }, 3000); } });
-  Sketch.onChange = () => { $('#sketch-hint').classList.toggle('gone', !Sketch.isEmpty()); $('#write-msg').textContent = ''; };
+  Sketch.onChange = () => { if (!Sketch.isEmpty()) { Track.first('picture_drawn'); Track.first('letter_started', { mode: 'draw' }); } $('#sketch-hint').classList.toggle('gone', !Sketch.isEmpty()); $('#write-msg').textContent = ''; };
   const name = $('#kid-name'); name.value = S.name;
   name.addEventListener('input', () => { S.name = name.value.trim(); store.set('name', S.name); });
   $('#photo-input').addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     if (!/^image\//.test(f.type)) { $('#write-msg').textContent = 'That file is not a picture. Choose a photo of your letter.'; return; }
+    Track.first('photo_chosen'); Track.first('letter_started', { mode: 'photo' });
     photoBlob = f; const img = $('#photo-preview'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(f); img.hidden = false; $('#photo-empty').hidden = true; $('#photo-again').hidden = false; $('#write-msg').textContent = '';
   });
   $('#btn-send').addEventListener('click', send);
@@ -213,6 +214,7 @@ function openWelcome(next, keep) {
   const h = $('#wg-title'); if (h) try { h.focus({ preventScroll: true }); } catch (e) {}
 }
 function passWelcome() {
+  Track.first('gate_entered', { r: 0 });
   sessionAgreed = true;
   store.set('consent', { v: CONSENT_V, at: Date.now() });
   setWelcomeVisible(false);
@@ -242,6 +244,7 @@ async function send() {
     else { letter.image = await fitImage(photoBlob); letter.thumb = await blobToThumb(letter.image); }
   } catch (e) { btn.disabled = false; msg.textContent = 'That picture could not be prepared. Try a different one.'; return; }
   btn.disabled = false;
+  Track.ev('letter_sent', { mode }); Track.reset();
   ceremony(letter);
 }
 
@@ -381,6 +384,7 @@ async function openReply(letter, { live = false, writeP = null, watch = false } 
     const polys = await letter._doodle; clearInterval(t);
     if (R !== my || my.cancelled) return;
     $('#writing-status').textContent = 'Santa is writing';
+    Track.ev('doodle_shown');
     closeReplyDoc(my, letter.reply, polys);
   } else {
     const reply = letter.reply;
@@ -396,6 +400,7 @@ function replyDone(my) {
   $('#sorted-by').textContent = letter.welcome ? 'Sealed and sent from North Pole Quill.' : letter.voice === 'elf' ? `Written by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed and sent from North Pole Quill.` : `Sorted by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed and sent from North Pole Quill.`;
   $('#letter-sr').textContent = `${reply.letter} Santa Claus. ${reply.ps ? 'P.S. ' + reply.ps : ''}`;
   const first = my.live || !letter.read;
+  if (my.live && !letter.welcome) Track.ev('reply_shown', { mode: letter.mode, st: typeof reply.standby === 'string' ? Track.token(reply.standby) : 'ok' });
   setTimeout(() => { $('#reply-seal').classList.add('on'); if (first && !reduceMotion()) { Sound.thud(); const r = $('#reply-seal').getBoundingClientRect(); FX.burst(r.left + 39, r.top + 39, 18, { colors: ['#c5372c', '#f4c463', '#fff'] }); } }, 150);
   if (!letter.read) { letter.read = true; saveLetters(); Sound.bells(5); }
   updateMailBadge();
@@ -448,7 +453,7 @@ Rules: one or two short sentences, 30 words at most, in the language of the ques
     btn.disabled = input.disabled = false; return;
   }
   if (!a) { msg.textContent = 'That question got lost in the snow. Try asking again.'; btn.disabled = input.disabled = false; return; }
-  reply.pps = (reply.pps || []).concat([{ q, a }]); saveLetters(); input.value = '';
+  reply.pps = (reply.pps || []).concat([{ q, a }]); saveLetters(); input.value = ''; Track.ev('pps_asked');
   if (R !== my || view !== 'reply') return;
   msg.textContent = 'Look! Santa is adding to your letter.';
   const i = reply.pps.length - 1;
@@ -484,7 +489,7 @@ async function speak(text) {
 }
 function readAloud(letter) {
   if (aloudState === 'speaking') return stopAloud();
-  const reply = letter.reply;
+  const reply = letter.reply; Track.ev('read_aloud');
   speak(`${reply.letter}\nSanta Claus.${reply.ps ? '\nP.S. ' + reply.ps : ''}${(reply.pps || []).map((x) => '\nP.P.S. ' + x.a).join('')}`);
 }
 
@@ -527,7 +532,7 @@ function initApp() {
   $('#btn-list').addEventListener('click', () => { if (R) openNiceList(R.letter); });
   $('#btn-reply-again').addEventListener('click', () => show('write'));
   $('#btn-style').addEventListener('click', () => { if (!R) return; S.settings.hand = R.hand === 'print' ? 'script' : 'print'; store.set('settings', S.settings); syncSettings(); openReply(R.letter, {}); });
-  $('#btn-replay').addEventListener('click', () => { if (R) openReply(R.letter, { watch: true }); });
+  $('#btn-replay').addEventListener('click', () => { Track.ev('replay_watched'); if (R) openReply(R.letter, { watch: true }); });
   $('#btn-save').addEventListener('click', () => { if (R) saveLetterPicture(R.letter); });
   $('#btn-yours').addEventListener('click', () => { if (R && R.letter.thumb) modal({ title: 'Your letter', body: el('img', { src: R.letter.thumb, alt: 'Your letter to Santa' }) }); });
   $('#btn-retry').addEventListener('click', async () => { if (!R) return; const l = R.letter; if (!l.image && l.mode !== 'type' && l.thumb) l.image = await dataUrlBlob(l.thumb); ceremony(l); });
@@ -585,6 +590,7 @@ function initApp() {
     clock.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spin(); } });
   }
   const openLegal = (name, from) => {
+    Track.ev('legal_opened', { which: name });
     legalFrom = from || '';
     if (legalFrom === 'welcome') setWelcomeVisible(false);
     history.replaceState(null, '', '#' + name);
@@ -622,12 +628,15 @@ function initApp() {
     passWelcome();
   });
   initTour(); initCocoa(); readCocoaThanks();
+  Track.pageView();
+  if (agreed()) Track.first('gate_entered', { r: 1 });
+  initTrackClicks();
   // Escape and stray keys never dismiss the gate.
   document.addEventListener('keydown', (e) => { if (welcomeIsOpen() && e.key === 'Escape') e.preventDefault(); }, true);
   if (location.hash === '#privacy' || location.hash === '#terms') {
     if (!agreed()) legalFrom = 'welcome';
     show(location.hash.slice(1));
-  } else if (!agreed()) openWelcome(null);
+  } else if (!agreed()) { openWelcome(null); Track.first('gate_shown'); }
   else if (cocoaThanksPending) setTimeout(showCocoaThanks, reduceMotion() ? 50 : 400);
   const startHero = () => { if (!heroScribe) initHero(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(startHero, 250)); else setTimeout(startHero, 400);

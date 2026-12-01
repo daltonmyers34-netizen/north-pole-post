@@ -29,6 +29,7 @@ const LIST_NAMES = ['Aiden', 'Mia', 'Noah', 'Sofia', 'Liam', 'Zoe', 'Mateo', 'Ar
 const LIST_WHY = ['shares snacks', 'feeds the cat', 'great at high fives', 'says please', 'sets the table', 'kind to bugs', 'brave at the dentist', 'helps find lost socks', 'tells good jokes', 'waters the plants', 'hugs grandma', 'reads to little brother', 'tidies the blocks', 'waves at neighbors'];
 let listLetter = null;
 async function openNiceList(letter) {
+  Track.ev('nicelist_opened');
   listLetter = letter;
   let name = (letter.reply && letter.reply.name) || letter.from || S.name;
   if (!name) {
@@ -105,6 +106,7 @@ function drawCertificate(c, name, title, letter) {
   g.strokeStyle = '#3a3324'; g.beginPath(); g.moveTo(W - 550, 1004); g.lineTo(W - 190, 1004); g.stroke();
 }
 async function offerPicture(canvas, filename, title) {
+  Track.ev('keepsake_saved', { kind: /certificate/.test(filename) ? 'certificate' : 'letter' });
   const blob = await canvasBlob(canvas, 'image/png');
   const d = await Cap.get('downloads');
   if (d && blob) {
@@ -157,6 +159,7 @@ function saveLetterPicture(letter) { offerPicture(letterPicture(letter), 'letter
 
 /* ----- mailbox ----- */
 function openMailbox() {
+  Track.ev('mailbox_opened');
   show('mailbox');
   const ul = $('#envelopes'); ul.textContent = '';
   const letters = S.letters.filter((l) => l.reply).slice().reverse();
@@ -178,6 +181,7 @@ function openMailbox() {
 /* ----- grown-ups ----- */
 let gateAnswer = 0;
 function openGrown() {
+  Track.ev('grown_opened');
   show('grown');
   if (!openGrown.ok) { const q = grownUpQuestion(); gateAnswer = q.a; $('#gate-q').textContent = q.q; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate-check').checked = false; const ok = agreed(); $('#gate-agree').hidden = ok; $('#gate-agreed').hidden = !ok; $('#gate').hidden = false; $('#grown').hidden = true; }
   else renderGrown();
@@ -221,7 +225,7 @@ function initExtras() {
       if (!$('#gate-check').checked) { $('#gate-msg').textContent = 'Please tick the box to agree to the Privacy policy and Terms.'; $('#gate-check').focus(); return; }
       store.set('consent', { v: CONSENT_V, at: Date.now() }); sessionAgreed = true;
     }
-    openGrown.ok = true; renderGrown();
+    openGrown.ok = true; Track.first('grown_unlocked'); renderGrown();
   });
   const saved = () => { const s = $('#g-saved'); s.textContent = 'Saved on this device.'; clearTimeout(saved._t); saved._t = setTimeout(() => { s.textContent = ''; }, 2000); };
   $('#g-notes').addEventListener('input', (e) => { S.notes = e.target.value; store.set('notes', S.notes); saved(); });
@@ -229,11 +233,31 @@ function initExtras() {
   for (const seg of $$('[data-setting]')) seg.addEventListener('click', (e) => { const b = e.target.closest('.seg-btn'); if (!b) return; S.settings[seg.dataset.setting] = b.dataset.val; store.set('settings', S.settings); syncSettings(); });
   $('#g-copy').addEventListener('click', async () => {
     const lines = S.letters.filter((l) => l.reply && !l.welcome).flatMap((l) => (l.reply.wishes || []).map((w) => `${w} (${l.reply.name || l.from || 'unsigned'})`));
+    Track.ev('wishlist_copied');
     try { await navigator.clipboard.writeText(lines.join('\n')); toast('Wish list copied.'); } catch (e) { modal({ title: 'Wish list', body: el('pre', { text: lines.join('\n'), style: 'white-space:pre-wrap;font:inherit;margin:0' }) }); }
   });
   $('#grown-back').addEventListener('click', () => show('home'));
   $('#btn-cert-save').addEventListener('click', () => offerPicture($('#cert'), 'nice-list-certificate.png', 'Nice List certificate'));
   $('#btn-list-back').addEventListener('click', () => { if (listLetter) openReply(listLetter, {}); else show('home'); });
+}
+
+/* ----- anonymous click counts for links and buttons that have no handler of their own ----- */
+function initTrackClicks() {
+  for (const [id, to] of [['cocoa-stripe', 'stripe'], ['cocoa-venmo', 'venmo']]) {
+    const a = $('#' + id); if (!a) continue;
+    a.addEventListener('click', () => Track.ev('donate_click', { to }));
+    a.addEventListener('auxclick', () => Track.ev('donate_click', { to }));
+  }
+  const sh = $('#btn-share'); if (!sh) return;
+  sh.addEventListener('click', async () => {
+    const link = 'https://northpolequill.com/?src=share', msg = $('#share-msg');
+    const native = typeof navigator.share === 'function';
+    Track.ev('share_click', { how: native ? 'native' : 'copy' });
+    if (native) { try { await navigator.share({ title: 'North Pole Quill', text: 'Write a letter to Santa and watch his quill write back. Free, no ads, no sign-up.', url: link }); } catch (e) {} return; }
+    try { await navigator.clipboard.writeText(link); msg.textContent = 'Link copied.'; }
+    catch (e) { msg.textContent = 'Copy this link: northpolequill.com'; }
+    setTimeout(() => { msg.textContent = ''; }, 3000);
+  });
 }
 
 /* ---------- boot (keeps an unsent draft across a republish) ---------- */

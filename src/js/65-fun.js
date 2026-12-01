@@ -35,6 +35,7 @@ function doorOpenable(n, now = new Date()) {
   return n === 1; // one sneak-peek door the rest of the year
 }
 function openAdvent() {
+  Track.ev('advent_opened');
   show('advent');
   const now = new Date(), dec = now.getMonth() === 11;
   $('#advent-sub').textContent = dec ? 'A new door opens every day until Christmas Eve. Behind each one is a joke from the workshop.' : 'A new door opens every day in December. Door 1 is open early so you can peek.';

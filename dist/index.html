@@ -880,6 +880,7 @@ body.tour-open { overscroll-behavior: none; }
         <p>When a letter is sent, the words and any picture are sent to Anthropic, the company that makes Claude, so the model can write Santa's reply. Anthropic processes that content under its own terms. We use the reply to draw the handwriting on this device, and then we do not keep a copy.</p>
         <h3>What we store</h3>
         <p>We do not store letter text, pictures, names, or replies on our servers. The only server record is a short-lived counter used to limit how many letters one connection can send. That counter is keyed by a one-way hash of the network address, not by the address itself, and old counters are deleted after a few days. There is also a site-wide daily cap so the service cannot run away. We do not log what a letter says.</p>
+        <p>To see whether the site is working, we also count anonymous visits and button taps, such as a page opening, a letter being sent, or a keepsake being saved. Each count is a plain event name with a few coarse labels, a random number made fresh for each browser tab, and the name of the website that sent the visitor, if there was one. It holds no names, no letter text, no pictures, and no address. We use no cookies and no outside analytics company. A browser that sends Do Not Track or Global Privacy Control is not counted. We also keep daily totals for the service, such as how many letters were processed and what the AI cost.</p>
         <p>On this device, letters, replies, grown-up notes, settings, and the record that a grown-up agreed are kept in the browser's localStorage. They stay in this browser until you clear the site's data. They are not an account, and they do not follow the child to another device.</p>
         <h3>Grown-up agreement</h3>
         <p>The first time the site opens on a device, before a child starts writing, a parent or guardian answers a simple question and agrees to this policy and the terms. That agreement is saved in this browser so it is asked only once. Looking around the page, finding elves, and opening the calendar do not send anything to the AI.</p>
@@ -1006,6 +1007,12 @@ body.tour-open { overscroll-behavior: none; }
                 <p class="cocoa-fine">Pick any amount from $1 to $100 ($5 is a cozy cup). Secure checkout by Stripe. Totally optional.</p>
               </div>
             </div>
+          </section>
+
+          <section class="panel" id="g-share" aria-labelledby="share-title">
+            <h3 id="share-title">Know another family?</h3>
+            <p>North Pole Quill is free for every child. If a friend, a classmate's parent, or a grandparent would enjoy it, send them the link.</p>
+            <p><button type="button" class="btn btn-gold" id="btn-share">Share North Pole Quill</button> <span id="share-msg" class="saved" role="status"></span></p>
           </section>
 
           <section class="panel">
@@ -1449,6 +1456,62 @@ function saveLetters() {
   const plain = (slimFrom) => S.letters.map((l, i) => { const o = {}; for (const k in l) if (k !== 'image' && k[0] !== '_') o[k] = l[k]; if (i < slimFrom) o.thumb = null; return o; });
   if (!store.set('letters', plain(0))) store.set('letters', plain(S.letters.length - 3));
 }
+
+/* ---------- Track: anonymous, first-party usage counts ----------
+   No cookies, no names, no letter text, no third-party scripts. Each event is a
+   whitelisted name plus a few coarse tokens, sent to our own npp-track function with a
+   random per-tab id kept in sessionStorage. Only the referrer's hostname is sent, once,
+   with the first page view. Off for Do Not Track / Global Privacy Control, for test
+   harnesses, and for any browser that visited /?notrack. */
+const Track = (() => {
+  const url = SANTA_CONFIG.SANTA_API_URL.replace(/\/santa$/, '/npp-track');
+  const host = location.hostname;
+  let off = false;
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has('notrack')) localStorage.setItem('npp:notrack', '1');
+    if (q.has('track')) localStorage.removeItem('npp:notrack');
+    off = localStorage.getItem('npp:notrack') === '1';
+  } catch (e) {}
+  if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true || window.__nppCaps) off = true;
+  if (host !== 'northpolequill.com' && host !== 'www.northpolequill.com') off = true;
+  let sid = '';
+  try { sid = sessionStorage.getItem('npp:sid') || ''; } catch (e) {}
+  if (!/^[a-z0-9]{8,24}$/.test(sid)) {
+    const b = new Uint8Array(8);
+    try { crypto.getRandomValues(b); } catch (e) { for (let i = 0; i < 8; i++) b[i] = Math.floor(Math.random() * 256); }
+    sid = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+    try { sessionStorage.setItem('npp:sid', sid); } catch (e) {}
+  }
+  const once = new Set();
+  const token = (v) => { const s = String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 24); return s || null; };
+  function send(n, p, r) {
+    if (off) return;
+    try {
+      const body = { n, s: sid };
+      if (r) body.r = r;
+      if (p) body.p = p;
+      fetch(url, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain' }, keepalive: true, credentials: 'omit', mode: 'cors' }).catch(() => {});
+    } catch (e) {}
+  }
+  function ev(n, p) { send(n, p); }
+  /* One event per key until reset() (a new letter) or the tab closes. */
+  function first(n, p) { if (once.has(n)) return; once.add(n); send(n, p); }
+  function reset() { for (const k of ['letter_started', 'picture_drawn', 'photo_chosen']) once.delete(k); }
+  function pageView() {
+    let seen = false; try { seen = sessionStorage.getItem('npp:pv') === '1'; sessionStorage.setItem('npp:pv', '1'); } catch (e) {}
+    if (seen) return;
+    let ref = '';
+    try { const h = new URL(document.referrer).hostname.toLowerCase().replace(/^www\./, ''); if (h && h !== host) ref = h; } catch (e) {}
+    const q = new URLSearchParams(location.search);
+    let src = token(q.get('src') || q.get('utm_source') || q.get('ref'));
+    if (!src && q.has('fbclid')) src = 'facebook';
+    if (!src && q.has('ttclid')) src = 'tiktok';
+    if (!src && q.has('gclid')) src = 'google_ads';
+    send('page_view', src ? { src } : null, ref);
+  }
+  return { ev, first, reset, pageView, token };
+})();
 
 /* ---------- Sound: everything is synthesized, nothing is downloaded ---------- */
 const Sound = (() => {
@@ -2684,7 +2747,7 @@ function show(name) {
   window.scrollTo(0, 0);
   const h = el2.querySelector('h2'); if (h && show.used) try { h.focus({ preventScroll: true }); } catch (e) {}
   show.used = true;
-  if (name === 'write') { requestAnimationFrame(() => Sketch.resize()); rememberLine(); }
+  if (name === 'write') { requestAnimationFrame(() => Sketch.resize()); rememberLine(); Track.first('write_opened'); }
   if (name === 'home') { if (heroScribe) heroScribe.relayout(); else initHero(); }
   const backP = $('#privacy-return'), backT = $('#terms-return');
   if (backP) backP.hidden = name !== 'privacy' || !legalFrom;
@@ -2737,10 +2800,10 @@ function setMode(m) {
 function initWrite() {
   const ta = $('#letter-text');
   ta.value = store.get('draft', '') || 'Dear Santa,\n\n';
-  ta.addEventListener('input', () => { clearTimeout(ta._t); ta._t = setTimeout(() => store.set('draft', ta.value), 400); });
+  ta.addEventListener('input', () => { Track.first('letter_started', { mode: 'type' }); clearTimeout(ta._t); ta._t = setTimeout(() => store.set('draft', ta.value), 400); });
   for (const b of $$('.seg-btn[data-mode]')) b.addEventListener('click', () => setMode(b.dataset.mode));
   const st = $('#starters');
-  STARTERS.forEach((s) => st.append(el('button', { class: 'chip', type: 'button', text: s, onclick: () => { const v = ta.value; ta.value = v + (v && !/\n$/.test(v) ? '\n' : '') + s + ' '; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight; store.set('draft', ta.value); Sound.pop(); } })));
+  STARTERS.forEach((s) => st.append(el('button', { class: 'chip', type: 'button', text: s, onclick: () => { Track.first('letter_started', { mode: 'type' }); const v = ta.value; ta.value = v + (v && !/\n$/.test(v) ? '\n' : '') + s + ' '; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight; store.set('draft', ta.value); Sound.pop(); } })));
   const cr = $('#crayons');
   Sketch.COLORS.forEach(([name, c], i) => cr.append(el('button', { class: 'crayon', type: 'button', role: 'radio', 'aria-checked': i === 0 ? 'true' : 'false', 'aria-label': name, style: `--c:${c}`, 'data-color': c })));
   cr.addEventListener('click', (e) => { const b = e.target.closest('.crayon'); if (!b) return; pickColor(b.dataset.color); });
@@ -2752,12 +2815,13 @@ function initWrite() {
   $('#btn-undo').addEventListener('click', () => { Sketch.undo(); Sound.pop(); });
   let clearArmed = 0;
   $('#btn-clear').addEventListener('click', (e) => { if (Sketch.isEmpty()) return; if (Date.now() - clearArmed < 3000) { Sketch.clear(); e.currentTarget.textContent = 'Start over'; clearArmed = 0; Sound.paper(); } else { clearArmed = Date.now(); e.currentTarget.textContent = 'Tap again to erase it all'; setTimeout(() => { $('#btn-clear').textContent = 'Start over'; }, 3000); } });
-  Sketch.onChange = () => { $('#sketch-hint').classList.toggle('gone', !Sketch.isEmpty()); $('#write-msg').textContent = ''; };
+  Sketch.onChange = () => { if (!Sketch.isEmpty()) { Track.first('picture_drawn'); Track.first('letter_started', { mode: 'draw' }); } $('#sketch-hint').classList.toggle('gone', !Sketch.isEmpty()); $('#write-msg').textContent = ''; };
   const name = $('#kid-name'); name.value = S.name;
   name.addEventListener('input', () => { S.name = name.value.trim(); store.set('name', S.name); });
   $('#photo-input').addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     if (!/^image\//.test(f.type)) { $('#write-msg').textContent = 'That file is not a picture. Choose a photo of your letter.'; return; }
+    Track.first('photo_chosen'); Track.first('letter_started', { mode: 'photo' });
     photoBlob = f; const img = $('#photo-preview'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(f); img.hidden = false; $('#photo-empty').hidden = true; $('#photo-again').hidden = false; $('#write-msg').textContent = '';
   });
   $('#btn-send').addEventListener('click', send);
@@ -2848,6 +2912,7 @@ function openWelcome(next, keep) {
   const h = $('#wg-title'); if (h) try { h.focus({ preventScroll: true }); } catch (e) {}
 }
 function passWelcome() {
+  Track.first('gate_entered', { r: 0 });
   sessionAgreed = true;
   store.set('consent', { v: CONSENT_V, at: Date.now() });
   setWelcomeVisible(false);
@@ -2877,6 +2942,7 @@ async function send() {
     else { letter.image = await fitImage(photoBlob); letter.thumb = await blobToThumb(letter.image); }
   } catch (e) { btn.disabled = false; msg.textContent = 'That picture could not be prepared. Try a different one.'; return; }
   btn.disabled = false;
+  Track.ev('letter_sent', { mode }); Track.reset();
   ceremony(letter);
 }
 
@@ -3016,6 +3082,7 @@ async function openReply(letter, { live = false, writeP = null, watch = false } 
     const polys = await letter._doodle; clearInterval(t);
     if (R !== my || my.cancelled) return;
     $('#writing-status').textContent = 'Santa is writing';
+    Track.ev('doodle_shown');
     closeReplyDoc(my, letter.reply, polys);
   } else {
     const reply = letter.reply;
@@ -3031,6 +3098,7 @@ function replyDone(my) {
   $('#sorted-by').textContent = letter.welcome ? 'Sealed and sent from North Pole Quill.' : letter.voice === 'elf' ? `Written by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed and sent from North Pole Quill.` : `Sorted by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed and sent from North Pole Quill.`;
   $('#letter-sr').textContent = `${reply.letter} Santa Claus. ${reply.ps ? 'P.S. ' + reply.ps : ''}`;
   const first = my.live || !letter.read;
+  if (my.live && !letter.welcome) Track.ev('reply_shown', { mode: letter.mode, st: typeof reply.standby === 'string' ? Track.token(reply.standby) : 'ok' });
   setTimeout(() => { $('#reply-seal').classList.add('on'); if (first && !reduceMotion()) { Sound.thud(); const r = $('#reply-seal').getBoundingClientRect(); FX.burst(r.left + 39, r.top + 39, 18, { colors: ['#c5372c', '#f4c463', '#fff'] }); } }, 150);
   if (!letter.read) { letter.read = true; saveLetters(); Sound.bells(5); }
   updateMailBadge();
@@ -3083,7 +3151,7 @@ Rules: one or two short sentences, 30 words at most, in the language of the ques
     btn.disabled = input.disabled = false; return;
   }
   if (!a) { msg.textContent = 'That question got lost in the snow. Try asking again.'; btn.disabled = input.disabled = false; return; }
-  reply.pps = (reply.pps || []).concat([{ q, a }]); saveLetters(); input.value = '';
+  reply.pps = (reply.pps || []).concat([{ q, a }]); saveLetters(); input.value = ''; Track.ev('pps_asked');
   if (R !== my || view !== 'reply') return;
   msg.textContent = 'Look! Santa is adding to your letter.';
   const i = reply.pps.length - 1;
@@ -3119,7 +3187,7 @@ async function speak(text) {
 }
 function readAloud(letter) {
   if (aloudState === 'speaking') return stopAloud();
-  const reply = letter.reply;
+  const reply = letter.reply; Track.ev('read_aloud');
   speak(`${reply.letter}\nSanta Claus.${reply.ps ? '\nP.S. ' + reply.ps : ''}${(reply.pps || []).map((x) => '\nP.P.S. ' + x.a).join('')}`);
 }
 
@@ -3162,7 +3230,7 @@ function initApp() {
   $('#btn-list').addEventListener('click', () => { if (R) openNiceList(R.letter); });
   $('#btn-reply-again').addEventListener('click', () => show('write'));
   $('#btn-style').addEventListener('click', () => { if (!R) return; S.settings.hand = R.hand === 'print' ? 'script' : 'print'; store.set('settings', S.settings); syncSettings(); openReply(R.letter, {}); });
-  $('#btn-replay').addEventListener('click', () => { if (R) openReply(R.letter, { watch: true }); });
+  $('#btn-replay').addEventListener('click', () => { Track.ev('replay_watched'); if (R) openReply(R.letter, { watch: true }); });
   $('#btn-save').addEventListener('click', () => { if (R) saveLetterPicture(R.letter); });
   $('#btn-yours').addEventListener('click', () => { if (R && R.letter.thumb) modal({ title: 'Your letter', body: el('img', { src: R.letter.thumb, alt: 'Your letter to Santa' }) }); });
   $('#btn-retry').addEventListener('click', async () => { if (!R) return; const l = R.letter; if (!l.image && l.mode !== 'type' && l.thumb) l.image = await dataUrlBlob(l.thumb); ceremony(l); });
@@ -3220,6 +3288,7 @@ function initApp() {
     clock.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spin(); } });
   }
   const openLegal = (name, from) => {
+    Track.ev('legal_opened', { which: name });
     legalFrom = from || '';
     if (legalFrom === 'welcome') setWelcomeVisible(false);
     history.replaceState(null, '', '#' + name);
@@ -3257,12 +3326,15 @@ function initApp() {
     passWelcome();
   });
   initTour(); initCocoa(); readCocoaThanks();
+  Track.pageView();
+  if (agreed()) Track.first('gate_entered', { r: 1 });
+  initTrackClicks();
   // Escape and stray keys never dismiss the gate.
   document.addEventListener('keydown', (e) => { if (welcomeIsOpen() && e.key === 'Escape') e.preventDefault(); }, true);
   if (location.hash === '#privacy' || location.hash === '#terms') {
     if (!agreed()) legalFrom = 'welcome';
     show(location.hash.slice(1));
-  } else if (!agreed()) openWelcome(null);
+  } else if (!agreed()) { openWelcome(null); Track.first('gate_shown'); }
   else if (cocoaThanksPending) setTimeout(showCocoaThanks, reduceMotion() ? 50 : 400);
   const startHero = () => { if (!heroScribe) initHero(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(startHero, 250)); else setTimeout(startHero, 400);
@@ -3313,6 +3385,7 @@ function doorOpenable(n, now = new Date()) {
   return n === 1; // one sneak-peek door the rest of the year
 }
 function openAdvent() {
+  Track.ev('advent_opened');
   show('advent');
   const now = new Date(), dec = now.getMonth() === 11;
   $('#advent-sub').textContent = dec ? 'A new door opens every day until Christmas Eve. Behind each one is a joke from the workshop.' : 'A new door opens every day in December. Door 1 is open early so you can peek.';
@@ -3437,6 +3510,7 @@ function offerTour() {
 function closeOffer() { $('#tour-offer').hidden = true; if (!Tour.open) setAppInert(false); }
 
 function startTour() {
+  Track.ev('tour_started');
   closeOffer();
   if (view !== 'home') show('home');
   Tour.steps = tourSteps(); Tour.i = 0; Tour.open = true;
@@ -3569,7 +3643,7 @@ let cocoaThanksPending = false;
 function readCocoaThanks() {
   const q = new URLSearchParams(location.search);
   if (q.get('thanks') !== 'cocoa') return;
-  cocoaThanksPending = true;
+  cocoaThanksPending = true; Track.ev('cocoa_thanks');
   q.delete('thanks');
   const rest = q.toString();
   history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
@@ -3630,6 +3704,7 @@ const LIST_NAMES = ['Aiden', 'Mia', 'Noah', 'Sofia', 'Liam', 'Zoe', 'Mateo', 'Ar
 const LIST_WHY = ['shares snacks', 'feeds the cat', 'great at high fives', 'says please', 'sets the table', 'kind to bugs', 'brave at the dentist', 'helps find lost socks', 'tells good jokes', 'waters the plants', 'hugs grandma', 'reads to little brother', 'tidies the blocks', 'waves at neighbors'];
 let listLetter = null;
 async function openNiceList(letter) {
+  Track.ev('nicelist_opened');
   listLetter = letter;
   let name = (letter.reply && letter.reply.name) || letter.from || S.name;
   if (!name) {
@@ -3706,6 +3781,7 @@ function drawCertificate(c, name, title, letter) {
   g.strokeStyle = '#3a3324'; g.beginPath(); g.moveTo(W - 550, 1004); g.lineTo(W - 190, 1004); g.stroke();
 }
 async function offerPicture(canvas, filename, title) {
+  Track.ev('keepsake_saved', { kind: /certificate/.test(filename) ? 'certificate' : 'letter' });
   const blob = await canvasBlob(canvas, 'image/png');
   const d = await Cap.get('downloads');
   if (d && blob) {
@@ -3758,6 +3834,7 @@ function saveLetterPicture(letter) { offerPicture(letterPicture(letter), 'letter
 
 /* ----- mailbox ----- */
 function openMailbox() {
+  Track.ev('mailbox_opened');
   show('mailbox');
   const ul = $('#envelopes'); ul.textContent = '';
   const letters = S.letters.filter((l) => l.reply).slice().reverse();
@@ -3779,6 +3856,7 @@ function openMailbox() {
 /* ----- grown-ups ----- */
 let gateAnswer = 0;
 function openGrown() {
+  Track.ev('grown_opened');
   show('grown');
   if (!openGrown.ok) { const q = grownUpQuestion(); gateAnswer = q.a; $('#gate-q').textContent = q.q; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate-check').checked = false; const ok = agreed(); $('#gate-agree').hidden = ok; $('#gate-agreed').hidden = !ok; $('#gate').hidden = false; $('#grown').hidden = true; }
   else renderGrown();
@@ -3822,7 +3900,7 @@ function initExtras() {
       if (!$('#gate-check').checked) { $('#gate-msg').textContent = 'Please tick the box to agree to the Privacy policy and Terms.'; $('#gate-check').focus(); return; }
       store.set('consent', { v: CONSENT_V, at: Date.now() }); sessionAgreed = true;
     }
-    openGrown.ok = true; renderGrown();
+    openGrown.ok = true; Track.first('grown_unlocked'); renderGrown();
   });
   const saved = () => { const s = $('#g-saved'); s.textContent = 'Saved on this device.'; clearTimeout(saved._t); saved._t = setTimeout(() => { s.textContent = ''; }, 2000); };
   $('#g-notes').addEventListener('input', (e) => { S.notes = e.target.value; store.set('notes', S.notes); saved(); });
@@ -3830,11 +3908,31 @@ function initExtras() {
   for (const seg of $$('[data-setting]')) seg.addEventListener('click', (e) => { const b = e.target.closest('.seg-btn'); if (!b) return; S.settings[seg.dataset.setting] = b.dataset.val; store.set('settings', S.settings); syncSettings(); });
   $('#g-copy').addEventListener('click', async () => {
     const lines = S.letters.filter((l) => l.reply && !l.welcome).flatMap((l) => (l.reply.wishes || []).map((w) => `${w} (${l.reply.name || l.from || 'unsigned'})`));
+    Track.ev('wishlist_copied');
     try { await navigator.clipboard.writeText(lines.join('\n')); toast('Wish list copied.'); } catch (e) { modal({ title: 'Wish list', body: el('pre', { text: lines.join('\n'), style: 'white-space:pre-wrap;font:inherit;margin:0' }) }); }
   });
   $('#grown-back').addEventListener('click', () => show('home'));
   $('#btn-cert-save').addEventListener('click', () => offerPicture($('#cert'), 'nice-list-certificate.png', 'Nice List certificate'));
   $('#btn-list-back').addEventListener('click', () => { if (listLetter) openReply(listLetter, {}); else show('home'); });
+}
+
+/* ----- anonymous click counts for links and buttons that have no handler of their own ----- */
+function initTrackClicks() {
+  for (const [id, to] of [['cocoa-stripe', 'stripe'], ['cocoa-venmo', 'venmo']]) {
+    const a = $('#' + id); if (!a) continue;
+    a.addEventListener('click', () => Track.ev('donate_click', { to }));
+    a.addEventListener('auxclick', () => Track.ev('donate_click', { to }));
+  }
+  const sh = $('#btn-share'); if (!sh) return;
+  sh.addEventListener('click', async () => {
+    const link = 'https://northpolequill.com/?src=share', msg = $('#share-msg');
+    const native = typeof navigator.share === 'function';
+    Track.ev('share_click', { how: native ? 'native' : 'copy' });
+    if (native) { try { await navigator.share({ title: 'North Pole Quill', text: 'Write a letter to Santa and watch his quill write back. Free, no ads, no sign-up.', url: link }); } catch (e) {} return; }
+    try { await navigator.clipboard.writeText(link); msg.textContent = 'Link copied.'; }
+    catch (e) { msg.textContent = 'Copy this link: northpolequill.com'; }
+    setTimeout(() => { msg.textContent = ''; }, 3000);
+  });
 }
 
 /* ---------- boot (keeps an unsent draft across a republish) ---------- */
