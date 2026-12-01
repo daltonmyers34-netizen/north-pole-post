@@ -1,5 +1,6 @@
 const fs = require('fs'), path = require('path');
 const icons = require('./tools/icons');
+const { pages, renderPage, assertPage } = require('./src/pages/site-pages');
 const src = path.join(__dirname, 'src');
 const css = fs.readFileSync(path.join(src, 'styles.css'), 'utf8');
 const fonts = fs.readFileSync(path.join(src, 'fonts.json'), 'utf8');
@@ -15,7 +16,7 @@ const og = [
   site ? `<meta property="og:url" content="${site}/">` : '',
   '<meta property="og:site_name" content="North Pole Quill">',
   '<meta property="og:title" content="North Pole Quill: write to Santa, watch him write back">',
-  '<meta property="og:description" content="Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads.">',
+  '<meta property="og:description" content="Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads, no account, and no email address.">',
   '<meta property="og:locale" content="en_US">',
   '<meta property="og:type" content="website">',
   `<meta property="og:image" content="${ogImage}">`,
@@ -23,15 +24,22 @@ const og = [
   '<meta property="og:image:height" content="630">',
   '<meta name="twitter:card" content="summary_large_image">',
   '<meta name="twitter:title" content="North Pole Quill: write to Santa, watch him write back">',
-  '<meta name="twitter:description" content="Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads.">',
+  '<meta name="twitter:description" content="Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads, no account, and no email address.">',
   `<meta name="twitter:image" content="${ogImage}">`,
 ].filter(Boolean).join('\n');
 const originForLd = site || 'https://northpolequill.com';
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', name: 'North Pole Quill', url: originForLd + '/' },
-    { '@type': 'Organization', name: 'North Pole Quill', legalName: 'GHDM LLC', url: originForLd + '/', logo: originForLd + '/icon-512.png' },
+    {
+      '@type': 'WebSite',
+      '@id': originForLd + '/#website',
+      name: 'North Pole Quill',
+      url: originForLd + '/',
+      publisher: { '@id': originForLd + '/#org' },
+      hasPart: pages.map((p) => ({ '@type': 'WebPage', name: p.h1, url: originForLd + '/' + p.slug + '/' })),
+    },
+    { '@type': 'Organization', '@id': originForLd + '/#org', name: 'North Pole Quill', legalName: 'GHDM LLC', url: originForLd + '/', logo: originForLd + '/icon-512.png' },
   ],
 };
 const ogBlock = og + '\n' + `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`;
@@ -48,21 +56,35 @@ fs.writeFileSync(path.join(dist, 'icon-512.png'), icons.icon(512));
 fs.writeFileSync(path.join(dist, 'apple-touch-icon.png'), icons.icon(180));
 fs.writeFileSync(path.join(dist, 'favicon.ico'), icons.ico([16, 32, 48]));
 if (!fs.existsSync(path.join(stat, 'og.png'))) fs.writeFileSync(path.join(dist, 'og.png'), icons.og());
-// Search engines: robots.txt and a sitemap. The site is one page; Privacy and Terms are
-// in-page views (#privacy, #terms), which sitemaps cannot list as separate URLs.
+// Search engines: robots.txt allows the whole site. Privacy and Terms stay in-page
+// (#privacy, #terms). The guide pages are real HTML and are listed in the sitemap.
 const origin = site || 'https://northpolequill.com';
 const today = new Date().toISOString().slice(0, 10);
-fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
+fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nAllow: /for-parents/\nAllow: /draw-or-photo-letter-to-santa/\nAllow: /safe-ai-santa-letter/\n\nSitemap: ${origin}/sitemap.xml\n`);
+const urls = [
+  { loc: origin + '/', changefreq: 'weekly', priority: '1.0' },
+  ...pages.map((p) => ({ loc: origin + '/' + p.slug + '/', changefreq: 'monthly', priority: '0.8' })),
+];
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${origin}/</loc>
+${urls.map((u) => `  <url>
+    <loc>${u.loc}</loc>
     <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`).join('\n')}
 </urlset>
 `);
+fs.copyFileSync(path.join(src, 'pages', 'guide.css'), path.join(dist, 'guide.css'));
+for (const page of pages) {
+  const htmlPage = renderPage(page, origin);
+  assertPage(htmlPage, page);
+  const dir = path.join(dist, page.slug);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'index.html'), htmlPage);
+}
+if (!html.includes('<h1 class="home-h1">')) throw new Error('home page is missing a visible h1');
+if (/<h1[^>]*\ssr-only/.test(html)) throw new Error('the home h1 is still hidden from view');
 // syntax check
 try { new Function(js); } catch (e) { console.error('JS SYNTAX ERROR:', e.message); process.exit(1); }
 console.log('built', (html.length / 1024).toFixed(1) + ' KB', site ? 'site ' + site : 'relative assets');

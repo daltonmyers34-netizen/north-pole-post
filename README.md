@@ -7,8 +7,10 @@ Live at **https://northpolequill.com** (GitHub Pages custom domain; the old http
 A child can type a letter, draw one, or photograph a paper letter. The reply is drawn stroke by stroke. Without an AI key the page still finishes, using a standby letter stored in the app.
 
 ```bash
-node build.js          # writes dist/index.html and the icons
+node build.js          # writes dist/index.html, the guide pages, sitemap, and the icons
 ```
+
+The build also writes three static pages that can be read without JavaScript: `dist/for-parents/index.html`, `dist/draw-or-photo-letter-to-santa/index.html`, and `dist/safe-ai-santa-letter/index.html`. They are linked from the home page and listed in `sitemap.xml`. `robots.txt` allows crawling.
 
 Open `dist/index.html` in a browser. Screenshots from the headless flows live in `docs/`.
 

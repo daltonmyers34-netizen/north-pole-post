@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /for-parents/
+Allow: /draw-or-photo-letter-to-santa/
+Allow: /safe-ai-santa-letter/
 
 Sitemap: https://northpolequill.com/sitemap.xml
