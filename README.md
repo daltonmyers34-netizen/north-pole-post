@@ -41,7 +41,7 @@ From this repo, with the Supabase CLI logged in and linked to project `vgvasceik
 supabase db push
 ```
 
-Or paste `supabase/migrations/20261130050000_npp_vault_and_rate_limits.sql` into the SQL editor and run it once. It creates `npp_rate_limits`, `npp_take_slot`, and `npp_get_anthropic_key`. Both functions are executable only by `service_role`.
+Or paste the files in `supabase/migrations/` into the SQL editor and run them in order. They create `npp_rate_limits`, `npp_spend`, and the `npp_*` RPCs for rate limits, the Anthropic key, and the monthly spend cap. Those functions are executable only by `service_role`.
 
 ### 2. Store the Anthropic key in Vault
 
@@ -66,9 +66,18 @@ Optional secrets:
 | `ANTHROPIC_API_KEY` | Used instead of Vault when set |
 | `NPP_ALLOWED_ORIGINS` | Comma-separated extra origins, such as `https://northpole.example` |
 | `NPP_GLOBAL_DAILY_CAP` | Site-wide model-call cap. Default `800` |
+| `NPP_MONTHLY_CAP_USD` | Hard Anthropic spend cap per America/New_York calendar month, in dollars. Default `50`. Letters past the cap (with a $0.10 reserve) fall back to the standby letter |
 | `NPP_IP_SALT` | Salt for the rate-limit hash. Set a private value before launch |
 
-`https://*.github.io`, `https://northpolequill.com` and `https://www.northpolequill.com` are already allowed, plus localhost. Per network hash the caps are about 12 letters an hour and 40 a day, with separate room for the doodle and a P.P.S. Letter text is not written to the database or to function logs.
+`https://*.github.io`, `https://northpolequill.com` and `https://www.northpolequill.com` are already allowed, plus localhost. Per network hash the caps are about 12 letters an hour and 40 a day, with separate room for the doodle and a P.P.S. A monthly Anthropic spend cap (default $50) sits on top of those limits. To see this month's spend in the SQL editor:
+
+```sql
+select month_key, total_usd, updated_at
+from npp_spend
+order by month_key desc;
+```
+
+Letter text is not written to the database or to function logs.
 
 ### 4. Enable GitHub Pages
 

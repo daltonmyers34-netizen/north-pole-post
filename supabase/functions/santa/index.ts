@@ -16,6 +16,27 @@ const LIMITS: Record<string, { hour: number; day: number }> = {
 // letter + pps also run a moderation call, so they weigh 2 against this cap.
 const GLOBAL_DAILY_CAP = positiveInt(Deno.env.get("NPP_GLOBAL_DAILY_CAP"), 800);
 
+// Hard monthly Anthropic budget, America/New_York calendar month.
+// Refuse new model calls when remaining budget is under SPEND_RESERVE_USD.
+const MONTHLY_CAP_USD = positiveMoney(Deno.env.get("NPP_MONTHLY_CAP_USD"), 50);
+const SPEND_RESERVE_USD = 0.10;
+
+// Anthropic list prices in USD per million tokens (December 2026).
+// cache_write_5m is the 5-minute ephemeral cache write price.
+// cache_write_1h uses Anthropic's usual 2x input multiplier, in case a
+// 1-hour cache write ever appears (this function does not request caching).
+// input_tokens is uncached input only; cache write/read are billed separately.
+const PRICE_PER_MTOK: Record<string, {
+  input: number;
+  output: number;
+  cache_read: number;
+  cache_write_5m: number;
+  cache_write_1h: number;
+}> = {
+  [MODEL_QUICK]: { input: 0.10, output: 0.50, cache_read: 0.01, cache_write_5m: 0.125, cache_write_1h: 0.20 },
+  [MODEL_DEFAULT]: { input: 2.00, output: 10.00, cache_read: 0.10, cache_write_5m: 2.50, cache_write_1h: 4.00 },
+};
+
 const MAX_TOKENS: Record<string, number> = {
   letter: 1800,
   doodle: 700,
@@ -97,6 +118,9 @@ Deno.serve(async (req) => {
     return json({ code: "not_granted" }, 403, cors);
   }
 
+  const budget = await spendAllowed();
+  if (!budget.ok) return json({ code: budget.code || "rate_limited" }, 429, cors);
+
   const slot = await takeSlot(await ipKey(req), kind);
   if (!slot.ok) return json({ code: slot.code || "error" }, slot.code === "rate_limited" ? 429 : 503, cors);
 
@@ -140,6 +164,7 @@ Deno.serve(async (req) => {
   let refused = false;
   let sentChars = 0;
   let sseBuf = "";
+  const usage = emptyUsage();
   const takeEvents = (chunk: string) => {
     sseBuf += chunk.replace(/\r\n/g, "\n");
     const out: Array<Record<string, any>> = [];
@@ -173,6 +198,7 @@ Deno.serve(async (req) => {
       };
       const finish = (obj: unknown) => {
         if (closed) return;
+        rememberSpend(model, usage);
         send(obj);
         closed = true;
         try { controller.close(); } catch (_e) { /* already closed */ }
@@ -187,7 +213,10 @@ Deno.serve(async (req) => {
             return false;
           }
           send({ delta: piece });
+        } else if (ev.type === "message_start") {
+          mergeUsage(usage, ev.message?.usage);
         } else if (ev.type === "message_delta") {
+          mergeUsage(usage, ev.usage);
           const stop = ev.delta?.stop_reason;
           if (stop === "max_tokens") truncated = true;
           if (stop === "refusal") refused = true;
@@ -298,6 +327,7 @@ async function moderate(key: string, excerpt: string, images: string[]): Promise
       return "OK"; // the strict system prompt still wraps the reply
     }
     const data = await res.json();
+    rememberSpend(MODEL_QUICK, usageFrom(data?.usage));
     const text = (data.content || []).filter((b: { type?: string }) => b.type === "text").map((b: { text?: string }) => b.text || "").join(" ");
     const word = text.trim().toUpperCase().split(/\s+/)[0] || "";
     if (word.startsWith("BLOCK")) return "BLOCK";
@@ -378,6 +408,127 @@ async function anthropicKey(): Promise<string> {
   return data;
 }
 
+type TokenUsage = {
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_input_tokens: number;
+  cache_write_5m: number;
+  cache_write_1h: number;
+};
+
+function emptyUsage(): TokenUsage {
+  return { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_write_5m: 0, cache_write_1h: 0 };
+}
+
+function usageFrom(raw: unknown): TokenUsage {
+  const u = emptyUsage();
+  mergeUsage(u, raw);
+  return u;
+}
+
+function mergeUsage(into: TokenUsage, raw: unknown): void {
+  if (!raw || typeof raw !== "object") return;
+  const from = raw as Record<string, unknown>;
+  const take = (key: string) => {
+    const n = Number(from[key]);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
+  if (take("input_tokens")) into.input_tokens = take("input_tokens");
+  if (take("output_tokens")) into.output_tokens = take("output_tokens");
+  if (take("cache_read_input_tokens")) into.cache_read_input_tokens = take("cache_read_input_tokens");
+
+  const created = take("cache_creation_input_tokens");
+  const split = from.cache_creation && typeof from.cache_creation === "object"
+    ? from.cache_creation as Record<string, unknown>
+    : null;
+  const write5 = split ? Number(split.ephemeral_5m_input_tokens) : 0;
+  const write1h = split ? Number(split.ephemeral_1h_input_tokens) : 0;
+  if (Number.isFinite(write5) && write5 > 0) into.cache_write_5m = write5;
+  if (Number.isFinite(write1h) && write1h > 0) into.cache_write_1h = write1h;
+  if (created && into.cache_write_5m === 0 && into.cache_write_1h === 0) {
+    into.cache_write_5m = created;
+  }
+}
+
+function costUsd(model: string, u: TokenUsage): number {
+  const p = PRICE_PER_MTOK[model] || PRICE_PER_MTOK[MODEL_DEFAULT];
+  const usd = (
+    u.input_tokens * p.input +
+    u.output_tokens * p.output +
+    u.cache_read_input_tokens * p.cache_read +
+    u.cache_write_5m * p.cache_write_5m +
+    u.cache_write_1h * p.cache_write_1h
+  ) / 1_000_000;
+  if (!Number.isFinite(usd) || usd <= 0) return 0;
+  return Math.round(usd * 1e8) / 1e8;
+}
+
+function waitUntil(task: Promise<unknown>): void {
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  if (rt && typeof rt.waitUntil === "function") rt.waitUntil(task);
+  else task.catch(() => {});
+}
+
+function rememberSpend(model: string, usage: TokenUsage): void {
+  const usd = costUsd(model, usage);
+  if (usd <= 0) return;
+  waitUntil(addSpend(usd));
+}
+
+async function serviceRpc(name: string, body: Record<string, unknown>): Promise<{ ok: boolean; status: number; data: unknown }> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !service) return { ok: false, status: 0, data: null };
+  const res = await fetch(`${url}/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers: {
+      apikey: service,
+      Authorization: `Bearer ${service}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch (_e) { /* empty or non-json */ }
+  return { ok: res.ok, status: res.status, data };
+}
+
+async function spendAllowed(): Promise<{ ok: boolean; code?: string }> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !service) {
+    console.error("santa spend skipped: no service credentials");
+    return { ok: false, code: "rate_limited" };
+  }
+  try {
+    const res = await serviceRpc("npp_spend_under_cap", {
+      p_cap_usd: MONTHLY_CAP_USD,
+      p_reserve_usd: SPEND_RESERVE_USD,
+    });
+    if (!res.ok) {
+      console.error("santa spend check", res.status);
+      return { ok: false, code: "rate_limited" };
+    }
+    const data = res.data as { ok?: boolean; code?: string } | null;
+    if (data && data.ok === true) return { ok: true };
+    return { ok: false, code: (data && data.code) || "rate_limited" };
+  } catch (_e) {
+    console.error("santa spend check failed");
+    return { ok: false, code: "rate_limited" };
+  }
+}
+
+async function addSpend(usd: number): Promise<void> {
+  try {
+    const res = await serviceRpc("npp_add_spend", { p_usd: usd });
+    if (!res.ok) console.error("santa spend add", res.status);
+  } catch (_e) {
+    console.error("santa spend add failed");
+  }
+}
+
 async function takeSlot(ip: string, kind: string): Promise<{ ok: boolean; code?: string }> {
   const url = Deno.env.get("SUPABASE_URL");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -386,26 +537,18 @@ async function takeSlot(ip: string, kind: string): Promise<{ ok: boolean; code?:
     return { ok: false, code: "error" };
   }
   const lim = LIMITS[kind];
-  const res = await fetch(`${url}/rest/v1/rpc/npp_take_slot`, {
-    method: "POST",
-    headers: {
-      apikey: service,
-      Authorization: `Bearer ${service}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      p_ip_key: ip,
-      p_kind: kind,
-      p_hour_limit: lim.hour,
-      p_day_limit: lim.day,
-      p_global_limit: GLOBAL_DAILY_CAP,
-    }),
+  const res = await serviceRpc("npp_take_slot", {
+    p_ip_key: ip,
+    p_kind: kind,
+    p_hour_limit: lim.hour,
+    p_day_limit: lim.day,
+    p_global_limit: GLOBAL_DAILY_CAP,
   });
   if (!res.ok) {
     console.error("santa rate", res.status);
     return { ok: false, code: "error" };
   }
-  const data = await res.json();
+  const data = res.data as { ok?: boolean; code?: string } | null;
   if (data && data.ok === true) return { ok: true };
   return { ok: false, code: (data && data.code) || "rate_limited" };
 }
@@ -470,4 +613,9 @@ function httpFor(code: string): number {
 function positiveInt(raw: string | undefined, fallback: number): number {
   const n = Number(raw);
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : fallback;
+}
+
+function positiveMoney(raw: string | undefined, fallback: number): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
 }

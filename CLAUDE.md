@@ -58,7 +58,7 @@ What each capability must look like:
 
 ## Status
 
-The website port lives in `supabase/functions/santa`, `supabase/migrations/20261130050000_npp_vault_and_rate_limits.sql`, and `Cap` in `src/js/00-util.js`. Deploy steps are in the README.
+The website port lives in `supabase/functions/santa`, `supabase/migrations/`, and `Cap` in `src/js/00-util.js`. A $50-per-month Anthropic spend cap (env `NPP_MONTHLY_CAP_USD`) is enforced in the `santa` function via `npp_spend`. Deploy steps are in the README.
 
 Tested in headless Chrome at phone and tablet sizes with a mock AI. **Not yet tested:** replies from a real model against the deployed function, a real phone or iPad, Apple Pencil pressure, audio, read-aloud with a chosen system voice, dictation permission, or the service worker on HTTPS.
 
