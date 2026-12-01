@@ -327,7 +327,7 @@ function bodySize(w) { return clamp(w / 10.2, 31, 46); }
 function dateLine(ts) { const d = new Date(ts); return `North Pole, ${ordinal(d.getDate())} of ${MONTHS[d.getMonth()]}`; }
 function buildReplyDoc(letter, hand) {
   const host = $('#scribe'), w = host.clientWidth, size = bodySize(w);
-  const doc = new InkDoc({ width: w, seed: letter.seed || 5, left: 2, right: 4 });
+  const doc = new InkDoc(Object.assign({ width: w, seed: letter.seed || 5 }, inkPads(size)));
   doc.text({ text: dateLine(letter.ts), hand: 'print', size: size * 0.6, align: 'right', color: INK_SOFT });
   const body = doc.text({ hand, size, gap: size * 0.55, color: INK });
   return { doc, body, size, w };

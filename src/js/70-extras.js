@@ -116,7 +116,7 @@ async function offerPicture(canvas, filename, title) {
 }
 function letterPicture(letter) {
   const reply = letter.reply, W = 1200, pad = 120, hand = S.settings.hand === 'print' ? 'print' : 'script', size = 46;
-  const doc = new InkDoc({ width: W - pad * 2, seed: letter.seed || 5, left: 2, right: 4 });
+  const doc = new InkDoc(Object.assign({ width: W - pad * 2, seed: letter.seed || 5 }, inkPads(size)));
   doc.text({ text: dateLine(letter.ts), hand: 'print', size: size * 0.6, align: 'right', color: INK_SOFT });
   const my = { doc, size, w: W - pad * 2, hand, letter, body: doc.text({ hand, size, gap: size * 0.55, color: INK }) };
   doc.append(my.body, reply.letter); signReplyDoc(my); closeReplyDoc(my, reply, reply.polys);

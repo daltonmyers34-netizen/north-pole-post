@@ -5,6 +5,13 @@ const HANDS = {
   print: { font: 'EMSElfin', k: 0.84, lh: 1.26, track: 0.03, contrast: 0.55 },
   sign: { font: 'HersheyScriptMed', k: 1, lh: 1.2, track: 0, contrast: 0.8 },
 };
+/* Script swashes (EMSAllure) reach ~0.39em left of the glyph origin and ~0.34em
+   past the advance. Size-relative side pads keep those strokes, plus pen width,
+   inside the canvas instead of clipping against x=0. */
+function inkPads(size) {
+  const side = Math.ceil(Math.max(16, (size || 36) * 0.45 + 8));
+  return { left: side, right: side };
+}
 
 function normText(s) {
   return String(s == null ? '' : s)

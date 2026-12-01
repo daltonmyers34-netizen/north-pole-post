@@ -56,7 +56,7 @@ function tellJoke(n, btn) {
   if (jokeScribe) jokeScribe.stop();
   $('#joke-title').textContent = `Door ${n}`;
   const w = host.clientWidth, size = clamp(w / 13, 28, 40);
-  jokeDoc = new InkDoc({ width: w, seed: n * 97, left: 2, right: 4 });
+  jokeDoc = new InkDoc(Object.assign({ width: w, seed: n * 97 }, inkPads(size * 1.25)));
   jokeDoc.text({ text: q, hand: 'print', size, color: INK }); jokeDoc.finish();
   let q0 = host.querySelector('.quill'); if (!q0) { q0 = $('#quill').cloneNode(true); q0.removeAttribute('id'); host.append(q0); }
   jokeScribe = new Scribe({ host, ink: $('#joke-ink'), quill: q0, speed: 1.5, minH: 60, always: true }); jokeScribe.rateK = size / 40;

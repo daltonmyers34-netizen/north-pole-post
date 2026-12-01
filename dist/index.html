@@ -1912,6 +1912,13 @@ const HANDS = {
   print: { font: 'EMSElfin', k: 0.84, lh: 1.26, track: 0.03, contrast: 0.55 },
   sign: { font: 'HersheyScriptMed', k: 1, lh: 1.2, track: 0, contrast: 0.8 },
 };
+/* Script swashes (EMSAllure) reach ~0.39em left of the glyph origin and ~0.34em
+   past the advance. Size-relative side pads keep those strokes, plus pen width,
+   inside the canvas instead of clipping against x=0. */
+function inkPads(size) {
+  const side = Math.ceil(Math.max(16, (size || 36) * 0.45 + 8));
+  return { left: side, right: side };
+}
 
 function normText(s) {
   return String(s == null ? '' : s)
@@ -2955,7 +2962,7 @@ function bodySize(w) { return clamp(w / 10.2, 31, 46); }
 function dateLine(ts) { const d = new Date(ts); return `North Pole, ${ordinal(d.getDate())} of ${MONTHS[d.getMonth()]}`; }
 function buildReplyDoc(letter, hand) {
   const host = $('#scribe'), w = host.clientWidth, size = bodySize(w);
-  const doc = new InkDoc({ width: w, seed: letter.seed || 5, left: 2, right: 4 });
+  const doc = new InkDoc(Object.assign({ width: w, seed: letter.seed || 5 }, inkPads(size)));
   doc.text({ text: dateLine(letter.ts), hand: 'print', size: size * 0.6, align: 'right', color: INK_SOFT });
   const body = doc.text({ hand, size, gap: size * 0.55, color: INK });
   return { doc, body, size, w };
@@ -3327,7 +3334,7 @@ function tellJoke(n, btn) {
   if (jokeScribe) jokeScribe.stop();
   $('#joke-title').textContent = `Door ${n}`;
   const w = host.clientWidth, size = clamp(w / 13, 28, 40);
-  jokeDoc = new InkDoc({ width: w, seed: n * 97, left: 2, right: 4 });
+  jokeDoc = new InkDoc(Object.assign({ width: w, seed: n * 97 }, inkPads(size * 1.25)));
   jokeDoc.text({ text: q, hand: 'print', size, color: INK }); jokeDoc.finish();
   let q0 = host.querySelector('.quill'); if (!q0) { q0 = $('#quill').cloneNode(true); q0.removeAttribute('id'); host.append(q0); }
   jokeScribe = new Scribe({ host, ink: $('#joke-ink'), quill: q0, speed: 1.5, minH: 60, always: true }); jokeScribe.rateK = size / 40;
@@ -3710,7 +3717,7 @@ async function offerPicture(canvas, filename, title) {
 }
 function letterPicture(letter) {
   const reply = letter.reply, W = 1200, pad = 120, hand = S.settings.hand === 'print' ? 'print' : 'script', size = 46;
-  const doc = new InkDoc({ width: W - pad * 2, seed: letter.seed || 5, left: 2, right: 4 });
+  const doc = new InkDoc(Object.assign({ width: W - pad * 2, seed: letter.seed || 5 }, inkPads(size)));
   doc.text({ text: dateLine(letter.ts), hand: 'print', size: size * 0.6, align: 'right', color: INK_SOFT });
   const my = { doc, size, w: W - pad * 2, hand, letter, body: doc.text({ hand, size, gap: size * 0.55, color: INK }) };
   doc.append(my.body, reply.letter); signReplyDoc(my); closeReplyDoc(my, reply, reply.polys);
