@@ -16,6 +16,8 @@ A child writes a letter to Santa (typed, drawn with finger/stylus, or a photo of
 |---|---|
 | `src/index.html` | All markup; `/*CSS*/` and `/*JS*/` are filled by the build |
 | `src/styles.css` | Design tokens in `:root`, then one block per view |
+| `src/js/01-track.js` | `Track`: anonymous first-party usage events sent to the `npp-track` function (off for DNT/GPC, localhost, `?notrack`) |
+| `src/admin/index.html` | Private dashboard at `/admin/` (noindex, never cached). Talks to the `npp-admin` function |
 | `src/js/00-util.js` | Helpers, `store` (localStorage), `Cap` (capability lookup), app state `S` |
 | `src/js/10-audio.js` | `Sound`: synthesized effects and music-box carols (Web Audio) |
 | `src/js/20-scene.js` | `FX` particles and `Scene`, the night sky / cabin canvas |
@@ -68,3 +70,11 @@ Tested in headless Chrome at phone and tablet sizes with a mock AI. **Not yet te
 - Anything from the AI or the user is rendered with `textContent` or drawn on canvas, never inserted as HTML.
 - Doodles arrive as SVG path data and are flattened to polylines (`pathToPolys`); nothing is injected as markup.
 - Respect `prefers-reduced-motion` for decoration, but the handwriting itself always plays (`always: true` on the `Scribe`).
+
+
+## Usage tracking and the admin dashboard
+
+- `npp-track` (verify_jwt off) takes a whitelisted event name, a per-tab random id, a referrer hostname and up to 4 coarse props, and writes `npp_events` through the `npp_track` RPC (throttled 60/min per hashed connection, 300/min site-wide). To add an event: add it to `EVENTS` in `supabase/functions/npp-track/index.ts`, call `Track.ev('name', { k: 'v' })`, and redeploy the function.
+- The `santa` function bumps daily counters (`npp_daily`: `req_*`, `rate_limited`, `budget_stop`, `mod_block`, `upstream_error`, `cost_*`) with `npp_bump`.
+- `/admin/` signs in through `npp-admin`. The password is only stored as a PBKDF2 hash in Vault (`npp_admin_password_hash`). To rotate: `select vault.create_secret('<new pbkdf2-sha256$100000$salt$hash>', 'npp_admin_password_hash')` after deleting the old row from `vault.secrets`. Sessions are 12-hour signed tokens held in sessionStorage.
+- Nothing stored holds names, letter text, IPs, or cookies. The privacy policy and the "What we keep" page say so; keep them in step if this changes.
