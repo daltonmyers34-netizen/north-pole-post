@@ -1,6 +1,6 @@
 /* North Pole Quill shell. Network first, so a new deploy shows up.
    The API is a different origin and is never cached. */
-const CACHE = 'npp-shell-10';
+const CACHE = 'npp-shell-11';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './favicon.ico', './icon-48.png', './icon-96.png', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './og.png'];
 
 self.addEventListener('install', (event) => {
@@ -21,6 +21,13 @@ self.addEventListener('fetch', (event) => {
       const copy = res.clone();
       caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match(event.request).then((hit) => hit || caches.match('./index.html')))
+    }).catch(() => caches.match(event.request).then((hit) => {
+      if (hit) return hit;
+      // Guide pages are real documents. Do not substitute the app shell for them.
+      if (/\/(for-parents|draw-or-photo-letter-to-santa|safe-ai-santa-letter)(\/|$)/.test(url.pathname)) {
+        return new Response('This page needs a connection.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+      return caches.match('./index.html');
+    }))
   );
 });

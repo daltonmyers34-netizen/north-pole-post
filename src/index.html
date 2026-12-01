@@ -6,7 +6,7 @@
 <title>North Pole Quill: write to Santa, watch him write back</title>
 <meta name="application-name" content="North Pole Quill">
 <meta name="apple-mobile-web-app-title" content="North Pole Quill">
-<meta name="description" content="Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads.">
+<meta name="description" content="Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads, no account, and no email address.">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#0a1533">
 <!-- Relative asset paths work at /north-pole-post/ and at a custom-domain root. Build replaces this token. -->
@@ -49,9 +49,14 @@
     <!-- HOME -->
     <section class="view" id="v-home" data-view="home">
       <div class="home-copy">
-        <h1 class="sr-only">North Pole Quill: write to Santa, watch him write back</h1>
         <div class="hero-script" id="hero-script" aria-hidden="true"><canvas id="hero-canvas"></canvas><canvas id="hero-wet"></canvas></div>
-        <p class="lede">Write a letter to Santa and watch his quill write back, stroke by stroke. Type it, draw it, or snap a photo of a paper letter. Free, with no ads.</p>
+        <h1 class="home-h1">North Pole Quill: a free letter to Santa that writes back</h1>
+        <p class="lede">North Pole Quill (northpolequill.com) is free, with no ads, no account, and no email address. A child can type, draw, speak when the browser can listen, or photograph a paper letter, then watch the quill write back.</p>
+        <nav class="home-guides" aria-label="About North Pole Quill">
+          <a href="for-parents/">For parents</a>
+          <a href="draw-or-photo-letter-to-santa/">Draw or photo</a>
+          <a href="safe-ai-santa-letter/">What we keep</a>
+        </nav>
         <div class="home-actions">
           <button class="btn btn-wax" id="cta-write" type="button">Write to Santa</button>
           <button class="btn btn-ghost" id="cta-mailbox" type="button"><span id="cta-mailbox-label">Open your mailbox</span></button>
@@ -339,7 +344,7 @@
         <h3>Children</h3>
         <p>This site is meant to be used with a grown-up. It is built to collect as little as possible. We do not show ads, and we do not sell information.</p>
         <h3>Contact</h3>
-        <p>North Pole Quill is operated by GHDM LLC. Questions go through the North Pole Quill project page on GitHub.</p>
+        <p>North Pole Quill is operated by GHDM LLC. Questions go through the North Pole Quill project page on GitHub. A plain-language version of these practices is on <a href="safe-ai-santa-letter/">What happens to a letter</a>.</p>
         <p class="legal-back"><button type="button" class="btn btn-wax" id="privacy-return" hidden>Back to the grown-up question</button> <button type="button" class="btn btn-ghost" data-home>Back to the start</button></p>
       </article>
     </section>
@@ -465,7 +470,7 @@
             <h3>How it works</h3>
             <p><button type="button" class="btn btn-gold" id="g-tour">Replay the tour</button></p>
             <p>When a letter is sent, its words and any drawing or photo go to Claude, an AI model made by Anthropic, which reads it and writes the reply. Santa never promises specific presents, never asks for personal details, and answers hard subjects gently. If a letter mentions something worth a conversation, you will see a heads-up beside it under Letters.</p>
-            <p>Letters, replies and your notes are saved in this browser on this device only. They are not stored on our servers. Clearing the browser's data removes them. The <a href="#privacy" id="grown-privacy">privacy policy</a> and <a href="#terms" id="grown-terms">terms</a> explain the rest.</p>
+            <p>Letters, replies and your notes are saved in this browser on this device only. They are not stored on our servers. Clearing the browser's data removes them. The <a href="#privacy" id="grown-privacy">privacy policy</a> and <a href="#terms" id="grown-terms">terms</a> explain the rest. A plain-language page for families is at <a href="safe-ai-santa-letter/">What happens to a letter</a>.</p>
             <p id="ai-status" class="saved"></p>
             <p class="credits">Santa's handwriting is drawn from the EMS Allure and EMS Elfin single-line fonts (SIL Open Font License) and Hershey Script.</p>
           </section>
@@ -477,6 +482,9 @@
   <footer class="sitefoot">
     <a href="#privacy" id="link-privacy">Privacy</a>
     <a href="#terms" id="link-terms">Terms</a>
+    <a href="for-parents/">For parents</a>
+    <a href="draw-or-photo-letter-to-santa/">Draw or photo</a>
+    <a href="safe-ai-santa-letter/">What we keep</a>
     <span>A GHDM LLC site</span>
   </footer>
 </div>

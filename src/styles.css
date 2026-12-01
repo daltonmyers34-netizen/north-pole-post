@@ -97,10 +97,13 @@ p { margin: 0; }
 
 /* ---------- HOME ---------- */
 #v-home { padding-top: clamp(8px, 3vh, 36px); }
-.home-copy { max-width: 560px; display: flex; flex-direction: column; gap: 18px; }
-.hero-script { position: relative; width: 100%; min-height: 120px; }
+.home-copy { max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+.hero-script { position: relative; width: 100%; min-height: 120px; margin-bottom: 6px; }
 .hero-script canvas { position: absolute; left: 0; top: 0; filter: drop-shadow(0 0 14px rgba(244,196,99,.35)) drop-shadow(0 2px 2px rgba(5,10,30,.6)); }
 .lede { font-size: 1.08rem; color: var(--snow); max-width: 34em; text-shadow: 0 1px 12px rgba(10,21,51,.9); }
+.home-h1 { font-size: clamp(1.35rem, 3.2vw, 1.72rem); color: var(--snow); max-width: 18em; text-shadow: 0 1px 12px rgba(10,21,51,.95); }
+.home-guides { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.home-guides a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-weight: 800; text-underline-offset: 3px; }
 .home-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .home-facts { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 6px; }
 .postmark { width: 128px; height: 128px; flex: none; border-radius: 50%; border: 2px solid var(--gold); outline: 1.5px dashed rgba(244,196,99,.6); outline-offset: 5px; margin: 7px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--gold); transform: rotate(-7deg); background: rgba(10,21,51,.45); backdrop-filter: blur(4px); }
