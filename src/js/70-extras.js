@@ -139,7 +139,7 @@ function letterPicture(letter) {
   g.save(); g.translate(pad, top); paintDoc(g, doc, doc.strokes.length, 0); g.restore();
   sealDraw(g, pad + 70, H - 150, 62);
   g.textAlign = 'left'; g.fillStyle = 'rgba(21,57,43,.7)'; g.font = '700 22px Nunito, Avenir, sans-serif'; g.fillText('Penned and sealed at North Pole Quill', pad + 160, H - 142);
-  g.font = '700 18px Nunito, Avenir, sans-serif'; g.fillStyle = 'rgba(138,42,32,.75)'; g.fillText('northpolequill.com', pad + 160, H - 112);
+  g.font = '700 18px Nunito, Avenir, sans-serif'; g.fillStyle = 'rgba(138,42,32,.75)'; g.fillText('Made free at northpolequill.com', pad + 160, H - 112);
   const d = new Date(letter.ts || Date.now());
   drawPostmark(g, W - 200, H - 170, 74, MON3[d.getMonth()] + ' ' + d.getDate());
   return c;
@@ -179,12 +179,42 @@ function openMailbox() {
 }
 
 /* ----- grown-ups ----- */
-let gateAnswer = 0;
-function openGrown() {
+let gateAnswer = 0, grownFocus = null;
+function openGrown(opts) {
+  if (opts && opts.focus) grownFocus = opts.focus;
   Track.ev('grown_opened');
   show('grown');
   if (!openGrown.ok) { const q = grownUpQuestion(); gateAnswer = q.a; $('#gate-q').textContent = q.q; $('#gate-answer').value = ''; $('#gate-msg').textContent = ''; $('#gate-check').checked = false; const ok = agreed(); $('#gate-agree').hidden = ok; $('#gate-agreed').hidden = !ok; $('#gate').hidden = false; $('#grown').hidden = true; }
   else renderGrown();
+}
+function focusGrownTarget() {
+  if (grownFocus !== 'cocoa') return;
+  const n = $('#g-cocoa');
+  if (!n || $('#grown').hidden) return;
+  grownFocus = null;
+  setTimeout(() => n.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }), 50);
+}
+function quillHintSeen() {
+  try { return sessionStorage.getItem('npp:quillhint') === '1'; } catch (e) { return true; }
+}
+function markQuillHint() {
+  try { sessionStorage.setItem('npp:quillhint', '1'); } catch (e) {}
+}
+function hideQuillHint() {
+  const n = $('#quill-hint'); if (n) n.hidden = true;
+}
+function showQuillHint(letter) {
+  const n = $('#quill-hint'); if (!n) return;
+  if (!letter || letter.welcome || quillHintSeen()) { n.hidden = true; return; }
+  n.hidden = false;
+  markQuillHint();
+  Track.ev('donate_hint', { act: 'shown' });
+}
+function openGrownDonate() {
+  hideQuillHint();
+  markQuillHint();
+  Track.ev('donate_hint', { act: 'click' });
+  openGrown({ focus: 'cocoa' });
 }
 function syncSettings() {
   for (const seg of $$('[data-setting]')) for (const b of $$('.seg-btn', seg)) b.setAttribute('aria-checked', (S.settings[seg.dataset.setting] || 'daily') === b.dataset.val);
@@ -215,6 +245,7 @@ function renderGrown() {
     ]));
   }
   Cap.get('sample').then((s) => { $('#ai-status').textContent = s ? 'Santa\'s helper is connected. A letter is sent to Claude, an AI made by Anthropic, to write the reply, then it comes straight back. The letter is not saved on our server.' : 'Santa\'s helper is not connected, so replies fall back to a standby letter.'; });
+  focusGrownTarget();
 }
 function initExtras() {
   $('#gate-check').addEventListener('change', () => { $('#gate-msg').textContent = ''; });
@@ -239,14 +270,27 @@ function initExtras() {
   $('#grown-back').addEventListener('click', () => show('home'));
   $('#btn-cert-save').addEventListener('click', () => offerPicture($('#cert'), 'nice-list-certificate.png', 'Nice List certificate'));
   $('#btn-list-back').addEventListener('click', () => { if (listLetter) openReply(listLetter, {}); else show('home'); });
+  const hintGo = $('#quill-hint-go'), hintHide = $('#quill-hint-hide');
+  if (hintGo) hintGo.addEventListener('click', openGrownDonate);
+  if (hintHide) hintHide.addEventListener('click', () => { hideQuillHint(); markQuillHint(); });
 }
 
 /* ----- anonymous click counts for links and buttons that have no handler of their own ----- */
 function initTrackClicks() {
+  const donate = (to, amt) => {
+    const p = { to };
+    if (amt) p.amt = +amt;
+    Track.ev('donate_click', p);
+  };
   for (const [id, to] of [['cocoa-stripe', 'stripe'], ['cocoa-venmo', 'venmo']]) {
     const a = $('#' + id); if (!a) continue;
-    a.addEventListener('click', () => Track.ev('donate_click', { to }));
-    a.addEventListener('auxclick', () => Track.ev('donate_click', { to }));
+    a.addEventListener('click', () => donate(to));
+    a.addEventListener('auxclick', () => donate(to));
+  }
+  for (const a of $$('.cocoa-amt')) {
+    const go = () => donate('stripe', a.dataset.amt);
+    a.addEventListener('click', go);
+    a.addEventListener('auxclick', go);
   }
   const sh = $('#btn-share'); if (!sh) return;
   sh.addEventListener('click', async () => {

@@ -406,6 +406,7 @@ function replyDone(my) {
   updateMailBadge();
   // after panel
   $('#after').hidden = false;
+  showQuillHint(letter);
   $('#btn-list').hidden = !!letter.welcome; $('#btn-reply-again').textContent = letter.welcome ? 'Write to Santa' : 'Write back to Santa';
   $('#btn-yours').hidden = !letter.thumb;
   $('#btn-style').textContent = my.hand === 'print' ? 'Switch to fancy writing' : 'Switch to easy-read writing';

@@ -245,6 +245,10 @@
         </div>
 
         <div class="after" id="after" hidden>
+          <p class="quill-hint" id="quill-hint" hidden>
+            <button type="button" class="quill-hint-go" id="quill-hint-go">Grown-ups: enjoying this? Keep the quill writing ♥</button>
+            <button type="button" class="quill-hint-x" id="quill-hint-hide" aria-label="Hide this note">×</button>
+          </p>
           <div class="after-actions">
             <button class="btn btn-wax" id="btn-read" type="button" hidden><span id="read-label">Read it to me</span></button>
             <button class="btn btn-gold" id="btn-list" type="button">Check the Nice List</button>
@@ -383,6 +387,37 @@
         <div class="grown" id="grown" hidden>
           <h2 tabindex="-1">For grown-ups</h2>
 
+          <section class="panel cocoa" id="g-cocoa" aria-labelledby="cocoa-title">
+            <div class="cocoa-card">
+              <svg class="cocoa-mug" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+                <g fill="none" stroke-linecap="round">
+                  <path class="steam" d="M38 22c-5-6 5-9 0-16M50 24c-5-6 5-9 0-16M62 22c-5-6 5-9 0-16" stroke="#b9c6ea" stroke-width="2.6"/>
+                </g>
+                <path d="M22 34h52v30c0 11-9 20-20 20H42c-11 0-20-9-20-20z" fill="#c5372c" stroke="#8f1f18" stroke-width="2.5"/>
+                <path d="M74 42h5c6 0 9 4 9 9s-3 9-9 9h-6" fill="none" stroke="#8f1f18" stroke-width="5"/>
+                <path d="M74 42h5c6 0 9 4 9 9s-3 9-9 9h-6" fill="none" stroke="#c5372c" stroke-width="2.5"/>
+                <ellipse cx="48" cy="34" rx="26" ry="6" fill="#5a3320" stroke="#8f1f18" stroke-width="2.5"/>
+                <ellipse cx="40" cy="33" rx="5" ry="2.6" fill="#fffaf0"/><ellipse cx="53" cy="34.5" rx="4.5" ry="2.3" fill="#fffaf0"/>
+                <path d="M30 50h36M30 58h36" stroke="#f4c463" stroke-width="2" stroke-dasharray="4 4"/>
+              </svg>
+              <div class="cocoa-text">
+                <p class="cocoa-kicker">Elf memo · totally optional</p>
+                <h3 id="cocoa-title">Keeping Santa's quill writing</h3>
+                <p>North Pole Quill is free and ad-free. Each letter costs me a couple cents in AI. If your family enjoyed it, you can chip in.</p>
+                <div class="cocoa-amounts" role="group" aria-label="Suggested amounts">
+                  <a class="cocoa-amt" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00?prefilled_amount=300" target="_blank" rel="noopener" data-amt="3">$3</a>
+                  <a class="cocoa-amt" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00?prefilled_amount=500" target="_blank" rel="noopener" data-amt="5">$5</a>
+                  <a class="cocoa-amt" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00?prefilled_amount=1000" target="_blank" rel="noopener" data-amt="10">$10</a>
+                </div>
+                <div class="cocoa-actions">
+                  <a class="btn btn-wax cocoa-go" id="cocoa-stripe" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00" target="_blank" rel="noopener">Buy the elves cocoa</a>
+                  <a class="cocoa-venmo" id="cocoa-venmo" href="https://venmo.com/u/DaltonMyers" target="_blank" rel="noopener">Or Venmo @DaltonMyers</a>
+                </div>
+                <p class="cocoa-fine">Pick $3, $5, or $10, or any amount from $1 to $100. Secure checkout by Stripe. Totally optional.</p>
+              </div>
+            </div>
+          </section>
+
           <section class="panel">
             <h3>What Santa knows</h3>
             <p>Santa will slip one or two of these into his reply as things he simply knows. Good ones: a new skill, a kind thing they did, a pet, a sibling, something they are nervous about.</p>
@@ -439,32 +474,6 @@
                 <button type="button" class="seg-btn" role="radio" data-val="on">On</button>
                 <button type="button" class="seg-btn" role="radio" data-val="off">Off</button>
               </div></div>
-          </section>
-
-          <section class="panel cocoa" id="g-cocoa" aria-labelledby="cocoa-title">
-            <div class="cocoa-card">
-              <svg class="cocoa-mug" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
-                <g fill="none" stroke-linecap="round">
-                  <path class="steam" d="M38 22c-5-6 5-9 0-16M50 24c-5-6 5-9 0-16M62 22c-5-6 5-9 0-16" stroke="#b9c6ea" stroke-width="2.6"/>
-                </g>
-                <path d="M22 34h52v30c0 11-9 20-20 20H42c-11 0-20-9-20-20z" fill="#c5372c" stroke="#8f1f18" stroke-width="2.5"/>
-                <path d="M74 42h5c6 0 9 4 9 9s-3 9-9 9h-6" fill="none" stroke="#8f1f18" stroke-width="5"/>
-                <path d="M74 42h5c6 0 9 4 9 9s-3 9-9 9h-6" fill="none" stroke="#c5372c" stroke-width="2.5"/>
-                <ellipse cx="48" cy="34" rx="26" ry="6" fill="#5a3320" stroke="#8f1f18" stroke-width="2.5"/>
-                <ellipse cx="40" cy="33" rx="5" ry="2.6" fill="#fffaf0"/><ellipse cx="53" cy="34.5" rx="4.5" ry="2.3" fill="#fffaf0"/>
-                <path d="M30 50h36M30 58h36" stroke="#f4c463" stroke-width="2" stroke-dasharray="4 4"/>
-              </svg>
-              <div class="cocoa-text">
-                <p class="cocoa-kicker">Elf memo · totally optional</p>
-                <h3 id="cocoa-title">Buy the elves some cocoa</h3>
-                <p>North Pole Quill is free and has no ads. Every reply is written by a real AI, and each letter costs a little to write. If your family enjoys it, a cup of cocoa for the elves helps keep the quill writing.</p>
-                <div class="cocoa-actions">
-                  <a class="btn btn-wax cocoa-go" id="cocoa-stripe" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00" target="_blank" rel="noopener">Buy the elves cocoa</a>
-                  <a class="cocoa-venmo" id="cocoa-venmo" href="https://venmo.com/u/DaltonMyers" target="_blank" rel="noopener">Or Venmo @DaltonMyers</a>
-                </div>
-                <p class="cocoa-fine">Pick any amount from $1 to $100 ($5 is a cozy cup). Secure checkout by Stripe. Totally optional.</p>
-              </div>
-            </div>
           </section>
 
           <section class="panel" id="g-share" aria-labelledby="share-title">

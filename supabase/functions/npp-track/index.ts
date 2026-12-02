@@ -30,6 +30,7 @@ const EVENTS = new Set([
   "replay_watched",
   "share_click",
   "donate_click",
+  "donate_hint",
   "cocoa_thanks",
   "grown_opened",
   "grown_unlocked",
