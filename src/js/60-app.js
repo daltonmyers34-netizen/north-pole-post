@@ -35,11 +35,11 @@ Your friend at the top of the world,`,
 
 let view = 'home', mode = 'type', photoBlob = null, heroScribe = null, R = null, wireI = 0, elfTimer = 0, aloudState = 'idle', writer = 'santa';
 let legalFrom = '';
-let welcomeAnswer = 0, welcomeNext = null, sessionAgreed = false, globeShakes = 0, markTaps = 0;
+let sessionAgreed = false, globeShakes = 0, markTaps = 0;
 
 function show(name) {
-  // Fallback: if the agreement is missing (storage cleared mid-visit), ask before writing starts.
-  if (name === 'write' && !agreed()) { openWelcome(() => show('write')); return; }
+  // Any road to the writing desk counts as starting. The notice sits under the Start button.
+  if (name === 'write' && !agreed()) acceptStart();
   if (view === 'reply' && name !== 'reply') stopReply();
   if (view === 'advent' && name !== 'advent' && jokeScribe) jokeScribe.stop();
   for (const v of $$('.view')) v.hidden = v.dataset.view !== name;
@@ -84,6 +84,7 @@ function updateMailBadge() {
   const unread = S.letters.filter((l) => l.reply && !l.read).length, b = $('#mail-badge');
   b.hidden = !unread; b.textContent = unread;
   $('#btn-mailbox').setAttribute('aria-label', unread ? `Mailbox, ${unread} new` : 'Mailbox');
+  $('#cta-mailbox').hidden = !S.letters.some((l) => l.reply && !l.welcome);
   $('#cta-mailbox-label').textContent = unread ? (unread === 1 ? 'You have a letter from Santa' : `You have ${unread} letters from Santa`) : 'Open your mailbox';
   Scene.setFlag(unread > 0);
 }
@@ -190,40 +191,15 @@ function rememberLine() {
     ? `Santa still remembers ${name}${wish ? ', and the wish for ' + wish : ''}.`
     : `Santa still has your last letter${wish ? ', the one about ' + wish : ''}.`;
 }
-/* ----- grown-ups first: the one-time agreement, shown before anything else ----- */
+/* ----- the start: one big button, with the agreement as a short notice under it ----- */
 function agreed() { return consentOk() || sessionAgreed; }
-function welcomeIsOpen() { const g = $('#welcome-gate'); return !!g && !g.hidden; }
-function setWelcomeVisible(on) {
-  $('#welcome-gate').hidden = !on;
-  document.body.classList.toggle('wg-open', on);
-  const app = $('#app');
-  if (on) { app.setAttribute('inert', ''); app.setAttribute('aria-hidden', 'true'); }
-  else { app.removeAttribute('inert'); app.removeAttribute('aria-hidden'); }
-}
-function openWelcome(next, keep) {
-  if (next !== undefined) welcomeNext = next;
-  if (!keep) {
-    const q = grownUpQuestion();
-    welcomeAnswer = q.a;
-    $('#wg-q').textContent = q.q;
-    $('#wg-answer').value = '';
-    $('#wg-check').checked = false;
-    $('#wg-msg').textContent = '';
-  }
-  setWelcomeVisible(true);
-  const h = $('#wg-title'); if (h) try { h.focus({ preventScroll: true }); } catch (e) {}
-}
-function passWelcome() {
-  Track.first('gate_entered', { r: 0 });
+function acceptStart() {
+  if (agreed()) return;
   sessionAgreed = true;
   store.set('consent', { v: CONSENT_V, at: Date.now() });
-  setWelcomeVisible(false);
-  Sound.chime(2); FX.confetti(60);
-  const next = welcomeNext; welcomeNext = null;
-  if (next) next();
-  else if (cocoaThanksPending) { Tour.afterThanks = !tourSeen(); setTimeout(showCocoaThanks, reduceMotion() ? 50 : 500); }
-  else setTimeout(offerTour, reduceMotion() ? 50 : 700);
+  Track.first('gate_entered', { r: 0 });
 }
+function syncStartNote() { const n = $('#start-note'); if (n) n.hidden = agreed(); }
 async function send() {
   const btn = $('#btn-send');
   if (btn.disabled) return;
@@ -518,7 +494,7 @@ function initApp() {
     }
   });
   for (const b of $$('[data-home]')) b.addEventListener('click', () => show('home'));
-  $('#cta-write').addEventListener('click', () => { show('write'); Sound.chime(2); });
+  $('#cta-write').addEventListener('click', () => { Track.first('start_tapped'); acceptStart(); syncStartNote(); show('write'); Sound.chime(2); });
   $('#mailbox-write').addEventListener('click', () => show('write'));
   $('#cta-mailbox').addEventListener('click', openMailbox);
   $('#btn-mailbox').addEventListener('click', openMailbox);
@@ -540,7 +516,7 @@ function initApp() {
   ['wheel', 'touchmove'].forEach((ev) => window.addEventListener(ev, () => { if (R && R.scribe) R.scribe.userMoved(); }, { passive: true }));
   // taps on the scene itself
   window.addEventListener('pointerdown', (e) => {
-    if (welcomeIsOpen() || tourIsOpen()) return;
+    if (tourIsOpen()) return;
     if (e.target.closest('button, a, input, textarea, label, select, .santapaper, .kidpaper, .modal, .panel, .missions, .roll, .env-stage, .cert-wrap, .spotted, .writing-bar, .postmark, .legal, .sitefoot, .flight')) return;
     Scene.tap(e.clientX, e.clientY);
   });
@@ -593,14 +569,13 @@ function initApp() {
   const openLegal = (name, from) => {
     Track.ev('legal_opened', { which: name });
     legalFrom = from || '';
-    if (legalFrom === 'welcome') setWelcomeVisible(false);
     history.replaceState(null, '', '#' + name);
     show(name);
   };
   // Privacy and Terms links inside the agreement rows. Opening one must not tick the box.
   for (const a of $$('[data-legal]')) a.addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
-    openLegal(a.dataset.legal, a.closest('#welcome-gate') ? 'welcome' : a.closest('#gate') ? 'gate' : '');
+    openLegal(a.dataset.legal, a.closest('#gate') ? 'gate' : '');
   });
   const privacyLink = $('#link-privacy'), termsLink = $('#link-terms');
   if (privacyLink) privacyLink.addEventListener('click', (e) => { e.preventDefault(); openLegal('privacy'); });
@@ -613,32 +588,18 @@ function initApp() {
     const from = legalFrom; legalFrom = '';
     if (from === 'gate') { show('grown'); return; }
     show('home');
-    if (from === 'welcome') openWelcome(undefined, true);
   };
   const pr = $('#privacy-return'), tr = $('#terms-return');
   if (pr) pr.addEventListener('click', backFromLegal);
   if (tr) tr.addEventListener('click', backFromLegal);
-  // While the agreement is missing, the legal pages' other exits lead back to the gate too.
-  for (const b of $$('#v-privacy [data-home], #v-terms [data-home]')) b.addEventListener('click', () => { if (!agreed()) { legalFrom = ''; openWelcome(undefined, true); } });
-  $('#wg-check').addEventListener('change', () => { $('#wg-msg').textContent = ''; });
-  $('#wg-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const msg = $('#wg-msg');
-    if (parseInt($('#wg-answer').value, 10) !== welcomeAnswer) { msg.textContent = 'Not quite. A grown-up can try that one again.'; $('#wg-answer').focus(); $('#wg-answer').select(); return; }
-    if (!$('#wg-check').checked) { msg.textContent = 'Please tick the box to agree to the Privacy policy and Terms.'; $('#wg-check').focus(); return; }
-    passWelcome();
-  });
   initTour(); initCocoa(); readCocoaThanks();
   Track.pageView();
   if (agreed()) Track.first('gate_entered', { r: 1 });
+  syncStartNote();
   initTrackClicks();
-  // Escape and stray keys never dismiss the gate.
-  document.addEventListener('keydown', (e) => { if (welcomeIsOpen() && e.key === 'Escape') e.preventDefault(); }, true);
-  if (location.hash === '#privacy' || location.hash === '#terms') {
-    if (!agreed()) legalFrom = 'welcome';
-    show(location.hash.slice(1));
-  } else if (!agreed()) { openWelcome(null); Track.first('gate_shown'); }
-  else if (cocoaThanksPending) setTimeout(showCocoaThanks, reduceMotion() ? 50 : 400);
+  if (location.hash === '#privacy' || location.hash === '#terms') show(location.hash.slice(1));
+  else if (!agreed()) Track.first('gate_shown');
+  if (cocoaThanksPending && view === 'home') setTimeout(showCocoaThanks, reduceMotion() ? 50 : 400);
   const startHero = () => { if (!heroScribe) initHero(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(startHero, 250)); else setTimeout(startHero, 400);
   setTimeout(startHero, 1500);

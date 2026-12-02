@@ -249,6 +249,8 @@ function renderGrown() {
 }
 function initExtras() {
   $('#gate-check').addEventListener('change', () => { $('#gate-msg').textContent = ''; });
+  // The iPhone number pad has no Return key, so a right answer goes through by itself when the agreement is already given.
+  $('#gate-answer').addEventListener('input', (e) => { if (agreed() && e.target.value.length >= 2 && parseInt(e.target.value, 10) === gateAnswer) $('#gate-form').requestSubmit ? $('#gate-form').requestSubmit() : $('#gate-form').dispatchEvent(new Event('submit', { cancelable: true })); });
   $('#gate-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (parseInt($('#gate-answer').value, 10) !== gateAnswer) { $('#gate-msg').textContent = 'Not quite. Try again.'; $('#gate-answer').select(); return; }

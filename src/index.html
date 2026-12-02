@@ -51,16 +51,21 @@
       <div class="home-copy">
         <div class="hero-script" id="hero-script" aria-hidden="true"><canvas id="hero-canvas"></canvas><canvas id="hero-wet"></canvas></div>
         <h1 class="home-h1">North Pole Quill: a free letter to Santa that writes back</h1>
-        <p class="lede">North Pole Quill (northpolequill.com) is free, with no ads, no account, and no email address. A child can type, draw, speak when the browser can listen, or photograph a paper letter, then watch the quill write back.</p>
+        <p class="lede">Free, no ads, no sign-up. Type, draw, or snap a photo of your letter, then watch Santa's quill write back to you, stroke by stroke.</p>
+        <figure class="home-sample" aria-label="A sample of Santa's handwritten reply">
+          <p class="sample-hand">Dear Mia, your letter made my whole beard wiggle! A red bicycle and a puppy, what a fine pair of wishes&hellip;</p>
+          <figcaption>A peek at Santa's reply</figcaption>
+        </figure>
+        <div class="home-actions">
+          <button class="btn btn-wax btn-start" id="cta-write" type="button">Start your letter</button>
+          <button class="btn btn-ghost" id="cta-mailbox" type="button"><span id="cta-mailbox-label">Open your mailbox</span></button>
+        </div>
+        <p class="start-note" id="start-note">Grown-up nearby? Letters go to an AI to write Santa's reply and stay on this device. Starting means you agree to our <a href="#privacy" data-legal="privacy">Privacy policy</a> and <a href="#terms" data-legal="terms">Terms</a>.</p>
         <nav class="home-guides" aria-label="About North Pole Quill">
           <a href="for-parents/">For parents</a>
           <a href="draw-or-photo-letter-to-santa/">Draw or photo</a>
           <a href="safe-ai-santa-letter/">What we keep</a>
         </nav>
-        <div class="home-actions">
-          <button class="btn btn-wax" id="cta-write" type="button">Write to Santa</button>
-          <button class="btn btn-ghost" id="cta-mailbox" type="button"><span id="cta-mailbox-label">Open your mailbox</span></button>
-        </div>
         <div class="home-facts">
           <div class="postmark" id="countdown" role="button" tabindex="0" aria-live="off" aria-label="Sleeps until Christmas. Tap for a secret.">
             <strong id="sleeps-num">25</strong>
@@ -376,7 +381,7 @@
           <form id="gate-form" class="gate-form">
             <div class="gate-row">
               <label for="gate-answer" id="gate-q">What is 7 times 8?</label>
-              <input id="gate-answer" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="gate-msg">
+              <input id="gate-answer" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocomplete="off" maxlength="4" aria-describedby="gate-msg">
             </div>
             <label class="check" id="gate-agree" for="gate-check"><input type="checkbox" id="gate-check" class="bigcheck"><span>I am the parent or guardian, and I agree to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a>.</span></label>
             <p class="agreed-note" id="gate-agreed" hidden>You already agreed to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a> on this device.</p>
@@ -501,29 +506,6 @@
     <a href="safe-ai-santa-letter/">What we keep</a>
     <span>A GHDM LLC site</span>
   </footer>
-</div>
-
-<div class="welcome-gate" id="welcome-gate" hidden role="dialog" aria-modal="true" aria-labelledby="wg-title" aria-describedby="wg-sub">
-  <div class="wg-scroll">
-    <div class="wg-card">
-      <div class="wg-stamp" aria-hidden="true"><svg viewBox="0 0 40 40" width="40" height="40"><path d="M20 6l3.6 8.4 9.1.7-6.9 6 2.1 8.9L20 25.2 12.1 30l2.1-8.9-6.9-6 9.1-.7z" fill="currentColor"/></svg><span>N.P.Q.</span></div>
-      <div class="wg-postmark" aria-hidden="true"><span>North Pole</span><b>Grown-ups</b><span>first class</span></div>
-      <p class="wg-kicker">North Pole Quill</p>
-      <h2 id="wg-title" tabindex="-1">Santa's writing desk is open</h2>
-      <p class="wg-sub" id="wg-sub">Write a letter to Santa and watch his quill write back, stroke by stroke.</p>
-      <p class="wg-body">A quick grown-up check first. Letters and any drawings or photos are sent to an AI service to write Santa's reply. They are saved on this device, not on our server. Our server keeps only a short counter so one connection cannot send too many letters.</p>
-      <form id="wg-form" class="wg-form" novalidate>
-        <div class="wg-row">
-          <label for="wg-answer" id="wg-q">What is 12 plus 20?</label>
-          <input id="wg-answer" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" aria-describedby="wg-msg">
-        </div>
-        <label class="check" id="wg-agree" for="wg-check"><input type="checkbox" id="wg-check" class="bigcheck"><span>I am the parent or guardian, and I agree to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a>.</span></label>
-        <p class="formmsg" id="wg-msg" role="status"></p>
-        <button type="submit" class="btn btn-wax wg-go">Let's go to the North Pole</button>
-      </form>
-      <p class="wg-foot">You only do this once on this device.</p>
-    </div>
-  </div>
 </div>
 
 <div class="tour-offer cocoa-thanks" id="cocoa-thanks" hidden role="dialog" aria-modal="true" aria-labelledby="ct-title" aria-describedby="ct-body">

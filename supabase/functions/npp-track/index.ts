@@ -17,6 +17,7 @@ const EVENTS = new Set([
   "page_view",
   "gate_shown",
   "gate_entered",
+  "start_tapped",
   "write_opened",
   "letter_started",
   "picture_drawn",

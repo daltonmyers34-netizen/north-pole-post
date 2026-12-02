@@ -489,33 +489,15 @@ p { margin: 0; }
   body:has(#v-write:not([hidden])) .sitefoot { display: none; }
 }
 
-/* ---------- GROWN-UPS FIRST (first-visit welcome gate) ---------- */
-.welcome-gate { position: fixed; inset: 0; z-index: 200; background: radial-gradient(120% 80% at 50% 0%, rgba(111,232,196,.18), transparent 60%), rgba(6,12,32,.9); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.wg-scroll { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); }
-.wg-card { position: relative; margin: auto; width: 100%; max-width: 520px; padding: 30px 22px 22px; color: var(--ink); background: var(--grain), linear-gradient(180deg, #fffaf0, var(--paper)); border-radius: 10px; border: 10px solid transparent; border-image: repeating-linear-gradient(-45deg, var(--red) 0 12px, #fffaf0 12px 22px, #1d5a45 22px 34px, #fffaf0 34px 44px) 10; box-shadow: 0 30px 80px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 12px; animation: wg-in .7s cubic-bezier(.2,.9,.25,1.15) both; }
-@keyframes wg-in { from { opacity: 0; transform: translateY(40px) rotate(-2deg) scale(.96); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .wg-card { animation: none; } }
-.wg-stamp { position: absolute; top: 12px; right: 12px; width: 58px; height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--red); color: var(--gold); font: 800 .7rem/1 var(--font-body); letter-spacing: .08em; border: 4px dotted #fffaf0; outline: 2px solid var(--red); transform: rotate(6deg); }
-.wg-postmark { position: absolute; top: 18px; right: 70px; width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(21,57,43,.45); color: rgba(21,57,43,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 .58rem/1.15 var(--font-body); text-transform: uppercase; letter-spacing: .06em; transform: rotate(-14deg); pointer-events: none; }
-.wg-postmark b { font-size: .72rem; }
-.wg-kicker { margin: 0; font-weight: 800; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--red); max-width: 60%; }
-.wg-card h2 { font-size: clamp(1.65rem, 7vw, 2.35rem); color: var(--red-deep); margin-top: 10px; padding-right: 70px; text-wrap: balance; line-height: 1.15; }
-.wg-sub { margin: 0; font-family: var(--font-kid); font-size: 1.45rem; line-height: 1.2; color: var(--kid-ink); }
-.wg-body { margin: 0; font-size: .95rem; color: #3b4a42; }
-.wg-form { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
-.wg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.wg-row label { font-weight: 800; font-size: 1.15rem; }
-#wg-answer { width: 120px; min-height: 54px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: inherit; font-size: 1.5rem; font-weight: 800; text-align: center; }
-#wg-answer:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.wg-card .check { background: #fff; color: var(--ink); border-color: var(--red); }
-.wg-card .check:has(input:checked) { background: #fff4d6; border-color: #1d5a45; }
-.wg-card .check a { color: var(--red-deep); }
-.wg-card .check .bigcheck { border-color: var(--red); }
-.wg-card .check .bigcheck:checked { background-color: var(--gold); border-color: #1d5a45; }
-.wg-card .formmsg { color: var(--red-deep); min-height: 1.2em; margin: 0; }
-.wg-go { align-self: stretch; font-size: 1.2rem; min-height: 58px; }
-.wg-foot { margin: 0; text-align: center; font-size: .85rem; color: #5b675f; }
-body.wg-open { overflow: hidden; }
+/* ---------- THE START (home: sample reply, one big button, short notice) ---------- */
+.home-sample { position: relative; margin: 2px 0 0; padding: 12px 16px 8px; max-width: 30em; color: var(--ink); background: var(--grain), linear-gradient(180deg, #fffaf0, var(--paper)); border-radius: 6px; box-shadow: 0 10px 26px rgba(0,0,0,.4), inset 0 0 0 1.5px rgba(217,192,142,.7); transform: rotate(-.8deg); }
+.home-sample::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: repeating-linear-gradient(180deg, var(--red) 0 8px, #1d5a45 8px 16px); }
+.sample-hand { margin: 0; font-family: var(--font-kid); font-size: 1.28rem; line-height: 1.25; color: #15392b; }
+.home-sample figcaption { margin-top: 4px; font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8a2a20; }
+.btn-start { font-size: 1.3rem; min-height: 64px; }
+.start-note { margin: -4px 0 0; padding: 8px 12px; max-width: 34em; font-size: .86rem; line-height: 1.35; color: #eef3ff; background: rgba(8,16,40,.62); border-radius: 10px; }
+.start-note a { color: var(--gold); font-weight: 700; text-underline-offset: 3px; }
+@media (max-height: 760px) and (max-width: 560px) { .home-sample { display: none; } }
 
 /* ---------- GROWN-UP TOUR ---------- */
 .tour-offer { position: fixed; inset: 0; z-index: 190; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(6,12,32,.78); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
@@ -556,24 +538,20 @@ body.tour-open { overscroll-behavior: none; }
 
 /* ---------- COCOA FOR THE ELVES (grown-ups only) ---------- */
 .panel.cocoa { padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.cocoa-card { position: relative; display: flex; gap: 16px; align-items: flex-start; padding: 22px 20px 18px; color: var(--ink); background: var(--grain), linear-gradient(175deg, #fffaf0, var(--paper) 70%, var(--paper-2)); border-radius: var(--radius); box-shadow: 0 16px 40px rgba(0,0,0,.4), inset 0 0 0 2px rgba(217,192,142,.6); }
-.cocoa-card::before { content: ''; position: absolute; inset: 7px; border: 1.5px dashed rgba(143,31,24,.3); border-radius: 10px; pointer-events: none; }
-.cocoa-mug { flex: 0 0 84px; width: 84px; height: 84px; margin-top: 4px; }
+.cocoa-card { position: relative; padding: 12px 16px 14px; color: var(--ink); background: var(--grain), linear-gradient(175deg, #fffaf0, var(--paper) 70%, var(--paper-2)); border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.32), inset 0 0 0 1.5px rgba(217,192,142,.65); }
+.cocoa-card::before { content: ''; position: absolute; inset: 5px; border: 1px dashed rgba(143,31,24,.28); border-radius: 10px; pointer-events: none; }
+.cocoa-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.panel.cocoa h3 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--red-deep); font-size: 1.05rem; line-height: 1.2; }
+.cocoa-mug { flex: none; width: 28px; height: 28px; }
 .cocoa-mug .steam { animation: steam 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes steam { 0%, 100% { opacity: .35; transform: translateY(2px); } 50% { opacity: .9; transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .cocoa-mug .steam { animation: none; opacity: .7; } }
-.cocoa-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.cocoa-kicker { margin: 0; font: 800 .72rem/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: #1d5a45; }
-.panel.cocoa h3 { color: var(--red-deep); font-size: 1.4rem; }
-.panel.cocoa .cocoa-text p { color: #2c3b33; margin: 0; max-width: 60ch; }
-.cocoa-amounts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.cocoa-amt { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid rgba(143,31,24,.35); background: rgba(255,250,240,.85); color: #8f1f18; font-weight: 800; font-size: 1rem; text-decoration: none; }
+.panel.cocoa .cocoa-text p { color: #2c3b33; margin: 0; font-size: .88rem; line-height: 1.3; max-width: none; }
+.cocoa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 1px; }
+.cocoa-amt { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; padding: 6px 10px; border-radius: 999px; border: 1.5px solid rgba(143,31,24,.35); background: rgba(255,250,240,.85); color: #8f1f18; font-weight: 800; font-size: .92rem; text-decoration: none; }
 .cocoa-amt:hover, .cocoa-amt:focus-visible { background: #fff; border-color: #c5372c; }
-.cocoa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 4px; }
-.panel.cocoa a.cocoa-go { min-height: 50px; color: #fff6ea; text-decoration: none; }
-.panel.cocoa a.cocoa-venmo { color: #1d5a45; font-weight: 800; font-size: .95rem; padding: 10px 4px; text-underline-offset: 3px; }
-.panel.cocoa .cocoa-text p.cocoa-fine { font-size: .82rem; color: #5b675f; }
-@media (max-width: 520px) { .cocoa-card { flex-direction: column; align-items: center; text-align: center; } .cocoa-text { align-items: center; } .cocoa-amounts, .cocoa-actions { justify-content: center; } .panel.cocoa a.cocoa-go { width: 100%; } .cocoa-mug { margin-top: 0; } }
+.panel.cocoa a.cocoa-go { min-height: 40px; padding: 0 14px; font-size: .92rem; color: #fff6ea; text-decoration: none; }
+.panel.cocoa a.cocoa-venmo { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 8px; color: #1d5a45; font-weight: 800; font-size: .9rem; text-underline-offset: 3px; }
 
 </style>
 </head>
@@ -602,16 +580,21 @@ body.tour-open { overscroll-behavior: none; }
       <div class="home-copy">
         <div class="hero-script" id="hero-script" aria-hidden="true"><canvas id="hero-canvas"></canvas><canvas id="hero-wet"></canvas></div>
         <h1 class="home-h1">North Pole Quill: a free letter to Santa that writes back</h1>
-        <p class="lede">North Pole Quill (northpolequill.com) is free, with no ads, no account, and no email address. A child can type, draw, speak when the browser can listen, or photograph a paper letter, then watch the quill write back.</p>
+        <p class="lede">Free, no ads, no sign-up. Type, draw, or snap a photo of your letter, then watch Santa's quill write back to you, stroke by stroke.</p>
+        <figure class="home-sample" aria-label="A sample of Santa's handwritten reply">
+          <p class="sample-hand">Dear Mia, your letter made my whole beard wiggle! A red bicycle and a puppy, what a fine pair of wishes&hellip;</p>
+          <figcaption>A peek at Santa's reply</figcaption>
+        </figure>
+        <div class="home-actions">
+          <button class="btn btn-wax btn-start" id="cta-write" type="button">Start your letter</button>
+          <button class="btn btn-ghost" id="cta-mailbox" type="button"><span id="cta-mailbox-label">Open your mailbox</span></button>
+        </div>
+        <p class="start-note" id="start-note">Grown-up nearby? Letters go to an AI to write Santa's reply and stay on this device. Starting means you agree to our <a href="#privacy" data-legal="privacy">Privacy policy</a> and <a href="#terms" data-legal="terms">Terms</a>.</p>
         <nav class="home-guides" aria-label="About North Pole Quill">
           <a href="for-parents/">For parents</a>
           <a href="draw-or-photo-letter-to-santa/">Draw or photo</a>
           <a href="safe-ai-santa-letter/">What we keep</a>
         </nav>
-        <div class="home-actions">
-          <button class="btn btn-wax" id="cta-write" type="button">Write to Santa</button>
-          <button class="btn btn-ghost" id="cta-mailbox" type="button"><span id="cta-mailbox-label">Open your mailbox</span></button>
-        </div>
         <div class="home-facts">
           <div class="postmark" id="countdown" role="button" tabindex="0" aria-live="off" aria-label="Sleeps until Christmas. Tap for a secret.">
             <strong id="sleeps-num">25</strong>
@@ -927,7 +910,7 @@ body.tour-open { overscroll-behavior: none; }
           <form id="gate-form" class="gate-form">
             <div class="gate-row">
               <label for="gate-answer" id="gate-q">What is 7 times 8?</label>
-              <input id="gate-answer" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="gate-msg">
+              <input id="gate-answer" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocomplete="off" maxlength="4" aria-describedby="gate-msg">
             </div>
             <label class="check" id="gate-agree" for="gate-check"><input type="checkbox" id="gate-check" class="bigcheck"><span>I am the parent or guardian, and I agree to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a>.</span></label>
             <p class="agreed-note" id="gate-agreed" hidden>You already agreed to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a> on this device.</p>
@@ -940,31 +923,29 @@ body.tour-open { overscroll-behavior: none; }
 
           <section class="panel cocoa" id="g-cocoa" aria-labelledby="cocoa-title">
             <div class="cocoa-card">
-              <svg class="cocoa-mug" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
-                <g fill="none" stroke-linecap="round">
-                  <path class="steam" d="M38 22c-5-6 5-9 0-16M50 24c-5-6 5-9 0-16M62 22c-5-6 5-9 0-16" stroke="#b9c6ea" stroke-width="2.6"/>
-                </g>
-                <path d="M22 34h52v30c0 11-9 20-20 20H42c-11 0-20-9-20-20z" fill="#c5372c" stroke="#8f1f18" stroke-width="2.5"/>
-                <path d="M74 42h5c6 0 9 4 9 9s-3 9-9 9h-6" fill="none" stroke="#8f1f18" stroke-width="5"/>
-                <path d="M74 42h5c6 0 9 4 9 9s-3 9-9 9h-6" fill="none" stroke="#c5372c" stroke-width="2.5"/>
-                <ellipse cx="48" cy="34" rx="26" ry="6" fill="#5a3320" stroke="#8f1f18" stroke-width="2.5"/>
-                <ellipse cx="40" cy="33" rx="5" ry="2.6" fill="#fffaf0"/><ellipse cx="53" cy="34.5" rx="4.5" ry="2.3" fill="#fffaf0"/>
-                <path d="M30 50h36M30 58h36" stroke="#f4c463" stroke-width="2" stroke-dasharray="4 4"/>
-              </svg>
               <div class="cocoa-text">
-                <p class="cocoa-kicker">Elf memo · totally optional</p>
-                <h3 id="cocoa-title">Keeping Santa's quill writing</h3>
-                <p>North Pole Quill is free and ad-free. Each letter costs me a couple cents in AI. If your family enjoyed it, you can chip in.</p>
-                <div class="cocoa-amounts" role="group" aria-label="Suggested amounts">
+                <h3 id="cocoa-title">
+                  <svg class="cocoa-mug" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+                    <g fill="none" stroke-linecap="round">
+                      <path class="steam" d="M38 22c-5-6 5-9 0-16M50 24c-5-6 5-9 0-16M62 22c-5-6 5-9 0-16" stroke="#b9c6ea" stroke-width="2.6"/>
+                    </g>
+                    <path d="M22 34h52v30c0 11-9 20-20 20H42c-11 0-20-9-20-20z" fill="#c5372c" stroke="#8f1f18" stroke-width="2.5"/>
+                    <path d="M74 42h5c6 0 9 4 9 9s-3 9-9 9h-6" fill="none" stroke="#8f1f18" stroke-width="5"/>
+                    <path d="M74 42h5c6 0 9 4 9 9s-3 9-9 9h-6" fill="none" stroke="#c5372c" stroke-width="2.5"/>
+                    <ellipse cx="48" cy="34" rx="26" ry="6" fill="#5a3320" stroke="#8f1f18" stroke-width="2.5"/>
+                    <ellipse cx="40" cy="33" rx="5" ry="2.6" fill="#fffaf0"/><ellipse cx="53" cy="34.5" rx="4.5" ry="2.3" fill="#fffaf0"/>
+                    <path d="M30 50h36M30 58h36" stroke="#f4c463" stroke-width="2" stroke-dasharray="4 4"/>
+                  </svg>
+                  Keeping Santa's quill writing
+                </h3>
+                <p>Free &amp; ad-free — each letter costs me a couple cents. Chip in if you enjoyed it.</p>
+                <div class="cocoa-actions" role="group" aria-label="Ways to chip in">
                   <a class="cocoa-amt" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00?prefilled_amount=300" target="_blank" rel="noopener" data-amt="3">$3</a>
                   <a class="cocoa-amt" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00?prefilled_amount=500" target="_blank" rel="noopener" data-amt="5">$5</a>
                   <a class="cocoa-amt" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00?prefilled_amount=1000" target="_blank" rel="noopener" data-amt="10">$10</a>
+                  <a class="btn btn-wax cocoa-go" id="cocoa-stripe" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00" target="_blank" rel="noopener">Chip in</a>
+                  <a class="cocoa-venmo" id="cocoa-venmo" href="https://venmo.com/u/DaltonMyers" target="_blank" rel="noopener" aria-label="Venmo @DaltonMyers">Venmo</a>
                 </div>
-                <div class="cocoa-actions">
-                  <a class="btn btn-wax cocoa-go" id="cocoa-stripe" href="https://donate.stripe.com/4gMcN7dCi0s0d6feHk5os00" target="_blank" rel="noopener">Buy the elves cocoa</a>
-                  <a class="cocoa-venmo" id="cocoa-venmo" href="https://venmo.com/u/DaltonMyers" target="_blank" rel="noopener">Or Venmo @DaltonMyers</a>
-                </div>
-                <p class="cocoa-fine">Pick $3, $5, or $10, or any amount from $1 to $100. Secure checkout by Stripe. Totally optional.</p>
               </div>
             </div>
           </section>
@@ -1054,29 +1035,6 @@ body.tour-open { overscroll-behavior: none; }
     <a href="safe-ai-santa-letter/">What we keep</a>
     <span>A GHDM LLC site</span>
   </footer>
-</div>
-
-<div class="welcome-gate" id="welcome-gate" hidden role="dialog" aria-modal="true" aria-labelledby="wg-title" aria-describedby="wg-sub">
-  <div class="wg-scroll">
-    <div class="wg-card">
-      <div class="wg-stamp" aria-hidden="true"><svg viewBox="0 0 40 40" width="40" height="40"><path d="M20 6l3.6 8.4 9.1.7-6.9 6 2.1 8.9L20 25.2 12.1 30l2.1-8.9-6.9-6 9.1-.7z" fill="currentColor"/></svg><span>N.P.Q.</span></div>
-      <div class="wg-postmark" aria-hidden="true"><span>North Pole</span><b>Grown-ups</b><span>first class</span></div>
-      <p class="wg-kicker">North Pole Quill</p>
-      <h2 id="wg-title" tabindex="-1">Santa's writing desk is open</h2>
-      <p class="wg-sub" id="wg-sub">Write a letter to Santa and watch his quill write back, stroke by stroke.</p>
-      <p class="wg-body">A quick grown-up check first. Letters and any drawings or photos are sent to an AI service to write Santa's reply. They are saved on this device, not on our server. Our server keeps only a short counter so one connection cannot send too many letters.</p>
-      <form id="wg-form" class="wg-form" novalidate>
-        <div class="wg-row">
-          <label for="wg-answer" id="wg-q">What is 12 plus 20?</label>
-          <input id="wg-answer" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" aria-describedby="wg-msg">
-        </div>
-        <label class="check" id="wg-agree" for="wg-check"><input type="checkbox" id="wg-check" class="bigcheck"><span>I am the parent or guardian, and I agree to the <a href="#privacy" data-legal="privacy">Privacy policy</a> and the <a href="#terms" data-legal="terms">Terms</a>.</span></label>
-        <p class="formmsg" id="wg-msg" role="status"></p>
-        <button type="submit" class="btn btn-wax wg-go">Let's go to the North Pole</button>
-      </form>
-      <p class="wg-foot">You only do this once on this device.</p>
-    </div>
-  </div>
 </div>
 
 <div class="tour-offer cocoa-thanks" id="cocoa-thanks" hidden role="dialog" aria-modal="true" aria-labelledby="ct-title" aria-describedby="ct-body">
@@ -2751,11 +2709,11 @@ Your friend at the top of the world,`,
 
 let view = 'home', mode = 'type', photoBlob = null, heroScribe = null, R = null, wireI = 0, elfTimer = 0, aloudState = 'idle', writer = 'santa';
 let legalFrom = '';
-let welcomeAnswer = 0, welcomeNext = null, sessionAgreed = false, globeShakes = 0, markTaps = 0;
+let sessionAgreed = false, globeShakes = 0, markTaps = 0;
 
 function show(name) {
-  // Fallback: if the agreement is missing (storage cleared mid-visit), ask before writing starts.
-  if (name === 'write' && !agreed()) { openWelcome(() => show('write')); return; }
+  // Any road to the writing desk counts as starting. The notice sits under the Start button.
+  if (name === 'write' && !agreed()) acceptStart();
   if (view === 'reply' && name !== 'reply') stopReply();
   if (view === 'advent' && name !== 'advent' && jokeScribe) jokeScribe.stop();
   for (const v of $$('.view')) v.hidden = v.dataset.view !== name;
@@ -2800,6 +2758,7 @@ function updateMailBadge() {
   const unread = S.letters.filter((l) => l.reply && !l.read).length, b = $('#mail-badge');
   b.hidden = !unread; b.textContent = unread;
   $('#btn-mailbox').setAttribute('aria-label', unread ? `Mailbox, ${unread} new` : 'Mailbox');
+  $('#cta-mailbox').hidden = !S.letters.some((l) => l.reply && !l.welcome);
   $('#cta-mailbox-label').textContent = unread ? (unread === 1 ? 'You have a letter from Santa' : `You have ${unread} letters from Santa`) : 'Open your mailbox';
   Scene.setFlag(unread > 0);
 }
@@ -2906,40 +2865,15 @@ function rememberLine() {
     ? `Santa still remembers ${name}${wish ? ', and the wish for ' + wish : ''}.`
     : `Santa still has your last letter${wish ? ', the one about ' + wish : ''}.`;
 }
-/* ----- grown-ups first: the one-time agreement, shown before anything else ----- */
+/* ----- the start: one big button, with the agreement as a short notice under it ----- */
 function agreed() { return consentOk() || sessionAgreed; }
-function welcomeIsOpen() { const g = $('#welcome-gate'); return !!g && !g.hidden; }
-function setWelcomeVisible(on) {
-  $('#welcome-gate').hidden = !on;
-  document.body.classList.toggle('wg-open', on);
-  const app = $('#app');
-  if (on) { app.setAttribute('inert', ''); app.setAttribute('aria-hidden', 'true'); }
-  else { app.removeAttribute('inert'); app.removeAttribute('aria-hidden'); }
-}
-function openWelcome(next, keep) {
-  if (next !== undefined) welcomeNext = next;
-  if (!keep) {
-    const q = grownUpQuestion();
-    welcomeAnswer = q.a;
-    $('#wg-q').textContent = q.q;
-    $('#wg-answer').value = '';
-    $('#wg-check').checked = false;
-    $('#wg-msg').textContent = '';
-  }
-  setWelcomeVisible(true);
-  const h = $('#wg-title'); if (h) try { h.focus({ preventScroll: true }); } catch (e) {}
-}
-function passWelcome() {
-  Track.first('gate_entered', { r: 0 });
+function acceptStart() {
+  if (agreed()) return;
   sessionAgreed = true;
   store.set('consent', { v: CONSENT_V, at: Date.now() });
-  setWelcomeVisible(false);
-  Sound.chime(2); FX.confetti(60);
-  const next = welcomeNext; welcomeNext = null;
-  if (next) next();
-  else if (cocoaThanksPending) { Tour.afterThanks = !tourSeen(); setTimeout(showCocoaThanks, reduceMotion() ? 50 : 500); }
-  else setTimeout(offerTour, reduceMotion() ? 50 : 700);
+  Track.first('gate_entered', { r: 0 });
 }
+function syncStartNote() { const n = $('#start-note'); if (n) n.hidden = agreed(); }
 async function send() {
   const btn = $('#btn-send');
   if (btn.disabled) return;
@@ -3234,7 +3168,7 @@ function initApp() {
     }
   });
   for (const b of $$('[data-home]')) b.addEventListener('click', () => show('home'));
-  $('#cta-write').addEventListener('click', () => { show('write'); Sound.chime(2); });
+  $('#cta-write').addEventListener('click', () => { Track.first('start_tapped'); acceptStart(); syncStartNote(); show('write'); Sound.chime(2); });
   $('#mailbox-write').addEventListener('click', () => show('write'));
   $('#cta-mailbox').addEventListener('click', openMailbox);
   $('#btn-mailbox').addEventListener('click', openMailbox);
@@ -3256,7 +3190,7 @@ function initApp() {
   ['wheel', 'touchmove'].forEach((ev) => window.addEventListener(ev, () => { if (R && R.scribe) R.scribe.userMoved(); }, { passive: true }));
   // taps on the scene itself
   window.addEventListener('pointerdown', (e) => {
-    if (welcomeIsOpen() || tourIsOpen()) return;
+    if (tourIsOpen()) return;
     if (e.target.closest('button, a, input, textarea, label, select, .santapaper, .kidpaper, .modal, .panel, .missions, .roll, .env-stage, .cert-wrap, .spotted, .writing-bar, .postmark, .legal, .sitefoot, .flight')) return;
     Scene.tap(e.clientX, e.clientY);
   });
@@ -3309,14 +3243,13 @@ function initApp() {
   const openLegal = (name, from) => {
     Track.ev('legal_opened', { which: name });
     legalFrom = from || '';
-    if (legalFrom === 'welcome') setWelcomeVisible(false);
     history.replaceState(null, '', '#' + name);
     show(name);
   };
   // Privacy and Terms links inside the agreement rows. Opening one must not tick the box.
   for (const a of $$('[data-legal]')) a.addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
-    openLegal(a.dataset.legal, a.closest('#welcome-gate') ? 'welcome' : a.closest('#gate') ? 'gate' : '');
+    openLegal(a.dataset.legal, a.closest('#gate') ? 'gate' : '');
   });
   const privacyLink = $('#link-privacy'), termsLink = $('#link-terms');
   if (privacyLink) privacyLink.addEventListener('click', (e) => { e.preventDefault(); openLegal('privacy'); });
@@ -3329,32 +3262,18 @@ function initApp() {
     const from = legalFrom; legalFrom = '';
     if (from === 'gate') { show('grown'); return; }
     show('home');
-    if (from === 'welcome') openWelcome(undefined, true);
   };
   const pr = $('#privacy-return'), tr = $('#terms-return');
   if (pr) pr.addEventListener('click', backFromLegal);
   if (tr) tr.addEventListener('click', backFromLegal);
-  // While the agreement is missing, the legal pages' other exits lead back to the gate too.
-  for (const b of $$('#v-privacy [data-home], #v-terms [data-home]')) b.addEventListener('click', () => { if (!agreed()) { legalFrom = ''; openWelcome(undefined, true); } });
-  $('#wg-check').addEventListener('change', () => { $('#wg-msg').textContent = ''; });
-  $('#wg-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const msg = $('#wg-msg');
-    if (parseInt($('#wg-answer').value, 10) !== welcomeAnswer) { msg.textContent = 'Not quite. A grown-up can try that one again.'; $('#wg-answer').focus(); $('#wg-answer').select(); return; }
-    if (!$('#wg-check').checked) { msg.textContent = 'Please tick the box to agree to the Privacy policy and Terms.'; $('#wg-check').focus(); return; }
-    passWelcome();
-  });
   initTour(); initCocoa(); readCocoaThanks();
   Track.pageView();
   if (agreed()) Track.first('gate_entered', { r: 1 });
+  syncStartNote();
   initTrackClicks();
-  // Escape and stray keys never dismiss the gate.
-  document.addEventListener('keydown', (e) => { if (welcomeIsOpen() && e.key === 'Escape') e.preventDefault(); }, true);
-  if (location.hash === '#privacy' || location.hash === '#terms') {
-    if (!agreed()) legalFrom = 'welcome';
-    show(location.hash.slice(1));
-  } else if (!agreed()) { openWelcome(null); Track.first('gate_shown'); }
-  else if (cocoaThanksPending) setTimeout(showCocoaThanks, reduceMotion() ? 50 : 400);
+  if (location.hash === '#privacy' || location.hash === '#terms') show(location.hash.slice(1));
+  else if (!agreed()) Track.first('gate_shown');
+  if (cocoaThanksPending && view === 'home') setTimeout(showCocoaThanks, reduceMotion() ? 50 : 400);
   const startHero = () => { if (!heroScribe) initHero(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(startHero, 250)); else setTimeout(startHero, 400);
   setTimeout(startHero, 1500);
@@ -3492,7 +3411,7 @@ function tourSteps() {
   const dictation = !$('#btn-dictate').hidden;
   return [
     { view: 'home', target: '#cta-write', title: 'Every letter starts here',
-      body: 'Tap Write to Santa to open the writing desk. There is also a welcome letter from Santa already waiting in the mailbox.' },
+      body: 'Tap Start your letter to open the writing desk. There is also a welcome letter from Santa already waiting in the mailbox.' },
     { view: 'write', target: '#v-write .write-head', title: 'The writing desk',
       body: `Pick Type, Write and draw (a finger or stylus works), or Photo of a letter written on paper.${dictation ? ' The microphone button lets a child speak the letter instead of typing it.' : ''} Under "Who writes back?", choose Santa or one of his elves. Add a first name only, then tap Seal it and send.` },
     { view: 'home', art: 'reply', title: 'Santa writes back, live',
@@ -3517,7 +3436,7 @@ function tourMark(state) { store.set('tour', { v: TOUR_V, state, at: Date.now() 
 function setAppInert(on) {
   const app = $('#app');
   if (on) { app.setAttribute('inert', ''); app.setAttribute('aria-hidden', 'true'); }
-  else if (!welcomeIsOpen()) { app.removeAttribute('inert'); app.removeAttribute('aria-hidden'); }
+  else { app.removeAttribute('inert'); app.removeAttribute('aria-hidden'); }
 }
 
 function offerTour() {
@@ -3669,7 +3588,7 @@ function readCocoaThanks() {
 }
 // Returns true if the thank-you took the stage (so the tour offer waits until it closes).
 function showCocoaThanks() {
-  if (!cocoaThanksPending || welcomeIsOpen()) return false;
+  if (!cocoaThanksPending) return false;
   cocoaThanksPending = false;
   Tour.ret = document.activeElement;
   $('#cocoa-thanks').hidden = false; setAppInert(true);
@@ -3943,6 +3862,8 @@ function renderGrown() {
 }
 function initExtras() {
   $('#gate-check').addEventListener('change', () => { $('#gate-msg').textContent = ''; });
+  // The iPhone number pad has no Return key, so a right answer goes through by itself when the agreement is already given.
+  $('#gate-answer').addEventListener('input', (e) => { if (agreed() && e.target.value.length >= 2 && parseInt(e.target.value, 10) === gateAnswer) $('#gate-form').requestSubmit ? $('#gate-form').requestSubmit() : $('#gate-form').dispatchEvent(new Event('submit', { cancelable: true })); });
   $('#gate-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (parseInt($('#gate-answer').value, 10) !== gateAnswer) { $('#gate-msg').textContent = 'Not quite. Try again.'; $('#gate-answer').select(); return; }

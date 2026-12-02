@@ -17,7 +17,7 @@ function tourSteps() {
   const dictation = !$('#btn-dictate').hidden;
   return [
     { view: 'home', target: '#cta-write', title: 'Every letter starts here',
-      body: 'Tap Write to Santa to open the writing desk. There is also a welcome letter from Santa already waiting in the mailbox.' },
+      body: 'Tap Start your letter to open the writing desk. There is also a welcome letter from Santa already waiting in the mailbox.' },
     { view: 'write', target: '#v-write .write-head', title: 'The writing desk',
       body: `Pick Type, Write and draw (a finger or stylus works), or Photo of a letter written on paper.${dictation ? ' The microphone button lets a child speak the letter instead of typing it.' : ''} Under "Who writes back?", choose Santa or one of his elves. Add a first name only, then tap Seal it and send.` },
     { view: 'home', art: 'reply', title: 'Santa writes back, live',
@@ -42,7 +42,7 @@ function tourMark(state) { store.set('tour', { v: TOUR_V, state, at: Date.now() 
 function setAppInert(on) {
   const app = $('#app');
   if (on) { app.setAttribute('inert', ''); app.setAttribute('aria-hidden', 'true'); }
-  else if (!welcomeIsOpen()) { app.removeAttribute('inert'); app.removeAttribute('aria-hidden'); }
+  else { app.removeAttribute('inert'); app.removeAttribute('aria-hidden'); }
 }
 
 function offerTour() {
@@ -194,7 +194,7 @@ function readCocoaThanks() {
 }
 // Returns true if the thank-you took the stage (so the tour offer waits until it closes).
 function showCocoaThanks() {
-  if (!cocoaThanksPending || welcomeIsOpen()) return false;
+  if (!cocoaThanksPending) return false;
   cocoaThanksPending = false;
   Tour.ret = document.activeElement;
   $('#cocoa-thanks').hidden = false; setAppInert(true);
