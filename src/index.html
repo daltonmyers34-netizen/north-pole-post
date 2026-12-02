@@ -433,7 +433,7 @@
 
           <section class="panel" id="g-kids" aria-labelledby="kids-title">
             <h3 id="kids-title">Kids</h3>
-            <p>Optional. Save each child's first name and Santa will ask "Who's writing?" before a letter, so every child gets their own mailbox and history. Skip this and letters work just as they do now. Names stay on this device.</p>
+            <p>Optional. Save each child's first name and Santa will ask "Who's writing?" before a letter, so every child gets their own mailbox, history, and notes for Santa. Skip this and letters work just as they do now. Names and notes stay on this device.</p>
             <ul class="kidlist" id="g-kidlist"></ul>
             <form class="kid-add" id="kid-add" novalidate>
               <label for="kid-new">Add a child</label>
@@ -445,14 +445,31 @@
             <p class="saved" id="g-kids-msg" role="status" aria-live="polite"></p>
           </section>
 
-          <section class="panel">
-            <h3>What Santa knows</h3>
-            <p>Santa will slip one or two of these into his reply as things he simply knows. Good ones: a new skill, a kind thing they did, a pet, a sibling, something they are nervous about.</p>
-            <label for="g-notes">Private notes for Santa</label>
-            <textarea id="g-notes" rows="4" maxlength="800" placeholder="Learned to ride a bike in October. Has a baby brother, Max. Gave her scarf to a friend at recess."></textarea>
+          <section class="panel" id="g-knows" aria-labelledby="knows-title">
+            <h3 id="knows-title">What Santa knows</h3>
+            <p id="knows-lead">Santa will slip one or two of these into his reply as things he simply knows. Fill in whatever helps. You can leave any field blank.</p>
+            <div class="chips kidfilter" id="g-notes-who" role="group" aria-label="Whose notes" hidden></div>
+            <p class="knows-for" id="knows-for" hidden></p>
+            <label for="g-interests">Interests</label>
+            <p class="field-hint">Favorite games, hobbies, or things they love talking about.</p>
+            <textarea id="g-interests" rows="2" maxlength="300" placeholder="Loves drawing horses, soccer after school, and the color green."></textarea>
+            <label for="g-family">Siblings, pets, or family</label>
+            <p class="field-hint">People and animals in their life Santa might mention.</p>
+            <textarea id="g-family" rows="2" maxlength="300" placeholder="Has a baby brother, Max, and a cat named Pepper."></textarea>
+            <label for="g-wins">Wins this year</label>
+            <p class="field-hint">A new skill, a kind thing they did, or something they are proud of.</p>
+            <textarea id="g-wins" rows="2" maxlength="300" placeholder="Learned to ride a bike in October. Gave her scarf to a friend at recess."></textarea>
+            <label for="g-knows-wishes">Wishes</label>
+            <p class="field-hint">Things they may ask for. Santa will remember them, but will not promise a specific present.</p>
+            <textarea id="g-knows-wishes" rows="2" maxlength="300" placeholder="A red bicycle, ice skates"></textarea>
+            <label for="g-extra">Anything else Santa should know</label>
+            <p class="field-hint">A nickname, something they are nervous about, or any other private note.</p>
+            <textarea id="g-extra" rows="3" maxlength="800" placeholder="A little nervous about the school play."></textarea>
             <label for="g-avoid">Please do not promise or encourage</label>
+            <p class="field-hint">Things Santa should not offer or encourage, even if they come up in a letter.</p>
             <input id="g-avoid" type="text" maxlength="200" placeholder="a real pony, a phone">
             <p class="saved" id="g-saved" role="status" aria-live="polite"></p>
+            <button class="btn btn-ghost" id="g-copy-shared" type="button" hidden>Copy the shared notes here</button>
           </section>
 
           <section class="panel">

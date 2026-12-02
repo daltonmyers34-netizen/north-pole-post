@@ -607,6 +607,13 @@ body.tour-open { overscroll-behavior: none; }
 .kidsel option { color: #15392b; }
 .kid-rename input { width: 100%; min-height: 52px; border-radius: 12px; border: 2px solid rgba(238,243,255,.5); background: rgba(10,21,51,.6); color: var(--snow); font: inherit; font-size: 1.3rem; padding: 0 14px; }
 
+/* Per-kid "What Santa knows" fields */
+.panel .field-hint { margin: -4px 0 0; font-size: .88rem; font-weight: 600; max-width: 62ch; }
+.panel .knows-for { color: var(--gold); font-weight: 800; margin: 0; }
+#g-knows .kidfilter { margin: 0; }
+#g-copy-shared { align-self: flex-start; min-height: 44px; padding: 0 16px; font-size: .95rem; }
+#g-knows textarea { min-height: 0; }
+
 </style>
 </head>
 <body>
@@ -1016,7 +1023,7 @@ body.tour-open { overscroll-behavior: none; }
 
           <section class="panel" id="g-kids" aria-labelledby="kids-title">
             <h3 id="kids-title">Kids</h3>
-            <p>Optional. Save each child's first name and Santa will ask "Who's writing?" before a letter, so every child gets their own mailbox and history. Skip this and letters work just as they do now. Names stay on this device.</p>
+            <p>Optional. Save each child's first name and Santa will ask "Who's writing?" before a letter, so every child gets their own mailbox, history, and notes for Santa. Skip this and letters work just as they do now. Names and notes stay on this device.</p>
             <ul class="kidlist" id="g-kidlist"></ul>
             <form class="kid-add" id="kid-add" novalidate>
               <label for="kid-new">Add a child</label>
@@ -1028,14 +1035,31 @@ body.tour-open { overscroll-behavior: none; }
             <p class="saved" id="g-kids-msg" role="status" aria-live="polite"></p>
           </section>
 
-          <section class="panel">
-            <h3>What Santa knows</h3>
-            <p>Santa will slip one or two of these into his reply as things he simply knows. Good ones: a new skill, a kind thing they did, a pet, a sibling, something they are nervous about.</p>
-            <label for="g-notes">Private notes for Santa</label>
-            <textarea id="g-notes" rows="4" maxlength="800" placeholder="Learned to ride a bike in October. Has a baby brother, Max. Gave her scarf to a friend at recess."></textarea>
+          <section class="panel" id="g-knows" aria-labelledby="knows-title">
+            <h3 id="knows-title">What Santa knows</h3>
+            <p id="knows-lead">Santa will slip one or two of these into his reply as things he simply knows. Fill in whatever helps. You can leave any field blank.</p>
+            <div class="chips kidfilter" id="g-notes-who" role="group" aria-label="Whose notes" hidden></div>
+            <p class="knows-for" id="knows-for" hidden></p>
+            <label for="g-interests">Interests</label>
+            <p class="field-hint">Favorite games, hobbies, or things they love talking about.</p>
+            <textarea id="g-interests" rows="2" maxlength="300" placeholder="Loves drawing horses, soccer after school, and the color green."></textarea>
+            <label for="g-family">Siblings, pets, or family</label>
+            <p class="field-hint">People and animals in their life Santa might mention.</p>
+            <textarea id="g-family" rows="2" maxlength="300" placeholder="Has a baby brother, Max, and a cat named Pepper."></textarea>
+            <label for="g-wins">Wins this year</label>
+            <p class="field-hint">A new skill, a kind thing they did, or something they are proud of.</p>
+            <textarea id="g-wins" rows="2" maxlength="300" placeholder="Learned to ride a bike in October. Gave her scarf to a friend at recess."></textarea>
+            <label for="g-knows-wishes">Wishes</label>
+            <p class="field-hint">Things they may ask for. Santa will remember them, but will not promise a specific present.</p>
+            <textarea id="g-knows-wishes" rows="2" maxlength="300" placeholder="A red bicycle, ice skates"></textarea>
+            <label for="g-extra">Anything else Santa should know</label>
+            <p class="field-hint">A nickname, something they are nervous about, or any other private note.</p>
+            <textarea id="g-extra" rows="3" maxlength="800" placeholder="A little nervous about the school play."></textarea>
             <label for="g-avoid">Please do not promise or encourage</label>
+            <p class="field-hint">Things Santa should not offer or encourage, even if they come up in a letter.</p>
             <input id="g-avoid" type="text" maxlength="200" placeholder="a real pony, a phone">
             <p class="saved" id="g-saved" role="status" aria-live="polite"></p>
+            <button class="btn btn-ghost" id="g-copy-shared" type="button" hidden>Copy the shared notes here</button>
           </section>
 
           <section class="panel">
@@ -1524,12 +1548,38 @@ const Cap = {
 /* Kids (optional): first names kept on this device only. A letter never needs one. */
 const KIDS_MAX = 8;
 function cleanKidName(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24); }
+const KNOW_KEYS = ['interests', 'family', 'wins', 'wishes', 'extra', 'avoid'];
+const KNOW_LIM = { interests: 300, family: 300, wins: 300, wishes: 300, extra: 800, avoid: 200 };
+function emptyKnows() { const o = {}; for (const k of KNOW_KEYS) o[k] = ''; return o; }
+function cleanKnows(raw) {
+  const o = emptyKnows();
+  if (!raw || typeof raw !== 'object') return o;
+  for (const k of KNOW_KEYS) o[k] = String(raw[k] == null ? '' : raw[k]).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, KNOW_LIM[k]);
+  return o;
+}
+function knowsHasContent(n) { return !!n && KNOW_KEYS.some((k) => (n[k] || '').trim()); }
+/* Shared / "No name" notes used to live in npp:notes and npp:avoid. Those keys stay in sync. */
+function loadSharedKnows() {
+  const saved = store.get('knows', null);
+  if (saved && typeof saved === 'object') return cleanKnows(saved);
+  return cleanKnows({ extra: store.get('notes', '') || '', avoid: store.get('avoid', '') || '' });
+}
+function formatKnows(n) {
+  if (!n) return '';
+  const parts = [];
+  if ((n.interests || '').trim()) parts.push('Interests: ' + n.interests.trim());
+  if ((n.family || '').trim()) parts.push('Family, siblings or pets: ' + n.family.trim());
+  if ((n.wins || '').trim()) parts.push('Wins this year: ' + n.wins.trim());
+  if ((n.wishes || '').trim()) parts.push('Wishes (do not promise these): ' + n.wishes.trim());
+  if ((n.extra || '').trim()) parts.push(n.extra.trim());
+  return parts.join('\n').slice(0, 1200);
+}
 function cleanKids(list) {
   const out = [], seen = {};
   for (const k of Array.isArray(list) ? list : []) {
     const name = cleanKidName(k && k.name), id = k && typeof k.id === 'string' ? k.id.replace(/[^a-z0-9]/gi, '').slice(0, 20) : '';
     if (!name || !id || seen[id] || out.length >= KIDS_MAX) continue;
-    seen[id] = 1; out.push({ id, name });
+    seen[id] = 1; out.push({ id, name, notes: cleanKnows(k.notes) });
   }
   return out;
 }
@@ -1537,13 +1587,14 @@ function cleanKids(list) {
 /* App state */
 const S = {
   settings: Object.assign({ len: 'medium', hand: 'script', tier: 'auto', aloud: 'off', sfx: 'on', doors: 'daily' }, store.get('settings', {})),
-  notes: store.get('notes', ''),
+  notes: store.get('notes', ''), // legacy key, kept in sync with shared knows.extra
   avoid: store.get('avoid', ''),
+  shared: loadSharedKnows(),
   name: store.get('name', ''),
   letters: store.get('letters', []),
   kids: cleanKids(store.get('kids', [])),
   kidId: null, // who is writing right now (this visit only)
-  gFilter: 'all', mFilter: 'all', // grown-ups and mailbox filters: 'all', 'none' or a kid id
+  gFilter: 'all', mFilter: 'all', nFilter: 'none', // filters: 'all', 'none' or a kid id
   elves: store.get('elves', []),
   seenWelcome: store.get('seenWelcome', false),
 };
@@ -2744,7 +2795,7 @@ With love and jingle bells,`;
   async function write(letter, hooks = {}) {
     const sample = await Cap.get('sample');
     const ctx = {
-      notes: S.notes, avoid: S.avoid,
+      ...santaKnows(letter),
       prev: S.letters.filter((l) => l.reply && !l.welcome && l.id !== letter.id && sameWriter(l, letter.kidId)).slice(-2).map((l) => ({ date: new Date(l.ts).toDateString(), wishes: (l.reply.wishes || []).join(', '), done: (l.reply.missions || []).filter((_, i) => l.done && l.done[i]).join('; '), santa: (l.reply.letter || '').replace(/\s+/g, ' ').slice(0, 260) })),
     };
     const fail = (why) => { const r = standby(letter, why); if (hooks.onRead) hooks.onRead(r); if (hooks.onLetter) hooks.onLetter(r.letter); if (hooks.onLetterEnd) hooks.onLetterEnd(); r.doodleP = Promise.resolve(null); return r; };
@@ -3232,6 +3283,7 @@ async function askMore(e) {
   if (q.length < 2) { msg.textContent = 'Type your question first.'; return; }
   const sample = await Cap.get('sample'); if (!sample) return;
   btn.disabled = input.disabled = true; msg.textContent = 'Santa is thinking about that one...'; Sound.chime(1);
+  const knows = santaKnows(letter);
   let a = '';
   try {
     const { text } = await sample(`You are writing as Santa Claus in "North Pole Quill", an app where children exchange letters with Santa. A child has just read Santa's letter and asks one more question. Write the short P.P.S. Santa adds at the bottom in reply.
@@ -3239,8 +3291,8 @@ async function askMore(e) {
 SANTA'S LETTER TO THE CHILD:
 ${reply.letter.slice(0, 1200)}
 WHAT THE CHILD'S OWN LETTER SAID (may be blank): ${(reply.transcript || '').slice(0, 600)}
-${S.notes ? 'PRIVATE NOTES FROM THE GROWN-UP (things Santa simply knows; never reveal the source): ' + S.notes.slice(0, 500) : ''}
-${S.avoid ? 'DO NOT PROMISE OR ENCOURAGE: ' + S.avoid.slice(0, 200) : ''}
+${knows.notes ? 'PRIVATE NOTES FROM THE GROWN-UP (things Santa simply knows; never reveal the source): ' + knows.notes.slice(0, 800) : ''}
+${knows.avoid ? 'DO NOT PROMISE OR ENCOURAGE: ' + knows.avoid.slice(0, 200) : ''}
 THE CHILD NOW ASKS (between the dashes):
 ----------
 ${q.slice(0, 140)}
@@ -3453,7 +3505,7 @@ function foundElf(p) {
 /* ---------- Kids: optional names for families with more than one child ----------
    A grown-up can save first names under For grown-ups. With none saved nothing here shows up and the
    letter flow is exactly the plain one. Names and the letter-to-kid links live in this browser only
-   (localStorage: npp:kids and a kidId on each letter). Nothing about them is sent to our server; the
+   (localStorage: npp:kids, npp:knows, and a kidId on each letter). Nothing about them is sent to our server; the
    chosen name goes into the letter the same way a typed "From" name always has. */
 const KID_COLORS = ['#e2574a', '#2f8f6b', '#d79d2e', '#4f7bd8', '#a35bc4', '#e07b39', '#2a9db0', '#c9467e'];
 function kidById(id) { return id ? S.kids.find((k) => k.id === id) || null : null; }
@@ -3464,6 +3516,83 @@ function whoOf(l) { const k = kidById(l && l.kidId); return (k ? k.name : ((l.re
 function sameWriter(l, kidId) { return (l.kidId || '') === (kidId || ''); }
 function kidColor(k) { return KID_COLORS[Math.max(0, S.kids.indexOf(k)) % KID_COLORS.length]; }
 function kidLetterCount(k) { return S.letters.filter((l) => l.reply && !l.welcome && l.kidId === k.id).length; }
+
+/* Per-kid or shared ("No name") notes. A letter tied to a kid uses only that kid's notes. */
+function knowsOf(kidId) {
+  const k = kidById(kidId);
+  if (!k) return S.shared;
+  if (!k.notes) k.notes = emptyKnows();
+  return k.notes;
+}
+function santaKnows(letter) {
+  const n = knowsOf(letter && letter.kidId);
+  return { notes: formatKnows(n), avoid: (n.avoid || '').trim() };
+}
+function saveSharedKnows() {
+  S.shared = cleanKnows(S.shared);
+  store.set('knows', S.shared);
+  store.set('notes', formatKnows(S.shared));
+  store.set('avoid', S.shared.avoid);
+}
+function persistKnows() {
+  if (S.nFilter && S.nFilter !== 'none' && kidById(S.nFilter)) saveKids();
+  else saveSharedKnows();
+  updateCopyShared();
+}
+function mergeKnows(into, from, label) {
+  for (const key of KNOW_KEYS) {
+    const bit = (from[key] || '').trim();
+    if (!bit) continue;
+    const line = label ? (label + ': ' + bit) : bit;
+    const cur = (into[key] || '').trim();
+    into[key] = (cur ? cur + '\n' + line : line).slice(0, KNOW_LIM[key]);
+  }
+}
+const KNOW_FIELDS = [
+  ['interests', '#g-interests'], ['family', '#g-family'], ['wins', '#g-wins'],
+  ['wishes', '#g-knows-wishes'], ['extra', '#g-extra'], ['avoid', '#g-avoid'],
+];
+function syncKnowsForm() {
+  if (S.nFilter !== 'none' && !kidById(S.nFilter)) S.nFilter = 'none';
+  const k = kidById(S.nFilter), n = k ? knowsOf(k.id) : S.shared;
+  for (const [key, sel] of KNOW_FIELDS) { const eln = $(sel); if (eln) eln.value = n[key] || ''; }
+  const who = $('#g-notes-who'), lead = $('#knows-lead'), forEl = $('#knows-for'), copy = $('#g-copy-shared');
+  if (who) {
+    who.textContent = ''; who.hidden = !S.kids.length;
+    if (S.kids.length) {
+      const opts = [['none', 'No name']].concat(S.kids.map((x) => [x.id, x.name]));
+      for (const [v, label] of opts) who.append(el('button', { class: 'chip', type: 'button', text: label, 'aria-pressed': (k ? k.id : 'none') === v ? 'true' : 'false', onclick: () => { S.nFilter = v; syncKnowsForm(); } }));
+    }
+  }
+  if (lead) lead.textContent = S.kids.length
+    ? (k ? 'Santa will use only ' + k.name + "'s notes when " + k.name + ' writes.' : 'These notes are used when someone writes without picking a child, and when no child is chosen.')
+    : 'Santa will slip one or two of these into his reply as things he simply knows. Fill in whatever helps. You can leave any field blank.';
+  if (forEl) {
+    forEl.hidden = !S.kids.length;
+    forEl.textContent = k ? ('Notes for ' + k.name) : 'Shared notes (no name)';
+  }
+  updateCopyShared();
+}
+function updateCopyShared() {
+  const copy = $('#g-copy-shared'), k = kidById(S.nFilter);
+  if (!copy) return;
+  const show = !!(k && knowsHasContent(S.shared) && !knowsHasContent(knowsOf(k.id)));
+  copy.hidden = !show;
+  copy.textContent = k ? ('Copy the shared notes to ' + k.name) : 'Copy the shared notes here';
+}
+function showKnowsFor(id) {
+  S.nFilter = kidById(id) ? id : 'none';
+  syncKnowsForm();
+  const n = $('#g-knows');
+  if (n) setTimeout(() => n.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }), 40);
+}
+function copySharedTo(k) {
+  if (!k) return;
+  k.notes = cleanKnows(S.shared);
+  saveKids();
+  if (S.nFilter === k.id) syncKnowsForm();
+  kidsMsg('Copied the shared notes to ' + k.name + '. You can edit ' + k.name + "'s copy from here.");
+}
 
 /* ----- the writing desk: who is signing this letter ----- */
 function syncWriter() {
@@ -3516,6 +3645,7 @@ function renderKidList() {
       el('i', { class: 'who-av small', 'aria-hidden': 'true', style: `--c:${kidColor(k)}`, text: Array.from(k.name)[0].toUpperCase() }),
       el('span', { class: 'kl-name' }, [el('b', { text: k.name }), el('small', { text: n === 1 ? '1 letter' : `${n} letters` })]),
       el('span', { class: 'kl-actions' }, [
+        el('button', { class: 'linkbtn', type: 'button', text: 'Notes', 'aria-label': `Edit notes for ${k.name}`, onclick: () => showKnowsFor(k.id) }),
         el('button', { class: 'linkbtn', type: 'button', text: 'Rename', 'aria-label': `Rename ${k.name}`, onclick: () => renameKid(k) }),
         el('button', { class: 'linkbtn', type: 'button', text: 'Remove', 'aria-label': `Remove ${k.name}`, onclick: () => removeKid(k) }),
       ]),
@@ -3527,13 +3657,15 @@ function addKid(raw) {
   if (!name) { kidsMsg('Type a first name first.'); return false; }
   if (S.kids.length >= KIDS_MAX) { kidsMsg(`That is the most kids we can keep (${KIDS_MAX}).`); return false; }
   if (S.kids.some((k) => k.name.toLowerCase() === name.toLowerCase())) { kidsMsg(`${name} is already saved.`); return false; }
-  const k = { id: Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), name };
+  const k = { id: Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), name, notes: emptyKnows() };
   S.kids.push(k); saveKids();
   // earlier letters signed with this same name join this child's mailbox
   let adopted = 0;
   for (const l of S.letters) if (!l.welcome && !kidById(l.kidId) && (l.from || '').trim().toLowerCase() === name.toLowerCase()) { l.kidId = k.id; adopted++; }
   if (adopted) saveLetters();
-  kidsMsg(adopted ? `Saved ${name}. ${adopted} earlier ${adopted === 1 ? 'letter' : 'letters'} signed ${name} moved to ${name}'s mailbox.` : `Saved ${name} on this device.`);
+  S.nFilter = k.id;
+  const copiedHint = knowsHasContent(S.shared) ? ` You can copy the shared notes to ${name} under What Santa knows.` : ` You can add notes for ${name} under What Santa knows.`;
+  kidsMsg((adopted ? `Saved ${name}. ${adopted} earlier ${adopted === 1 ? 'letter' : 'letters'} signed ${name} moved to ${name}'s mailbox.` : `Saved ${name} on this device.`) + copiedHint);
   return true;
 }
 async function renameKid(k) {
@@ -3548,18 +3680,34 @@ async function renameKid(k) {
   saveLetters(); renderGrown(); kidsMsg(`Renamed to ${name}.`);
 }
 async function removeKid(k) {
-  const n = kidLetterCount(k);
+  const n = kidLetterCount(k), hasNotes = knowsHasContent(knowsOf(k.id));
+  const bits = [];
+  if (n) bits.push(n === 1 ? '1 letter' : n + ' letters');
+  if (hasNotes) bits.push('notes for Santa');
+  const what = bits.join(' and ');
+  const keepLabel = n && hasNotes ? 'Remove and keep letters and notes' : n ? 'Remove and keep letters' : hasNotes ? 'Remove and keep notes' : 'Remove';
+  const delLabel = n && hasNotes ? 'Remove and delete letters and notes' : n ? 'Remove and delete letters' : hasNotes ? 'Remove and delete notes' : 'Remove';
+  const body = what
+    ? `${k.name} has ${what} on this device. You can keep them (letters and notes move under "No name") or delete them too.`
+    : `${k.name} will be taken off the list.`;
   const choice = await modal({
     title: `Remove ${k.name}?`,
-    body: n ? `${k.name} has ${n === 1 ? '1 letter' : n + ' letters'} on this device. You can keep them (they stay under "No name") or delete them too.` : `${k.name} will be taken off the list.`,
-    actions: [{ label: 'Cancel', value: null }].concat(n ? [{ label: `Remove and keep letters`, value: 'keep' }, { label: 'Remove and delete letters', value: 'delete', primary: true }] : [{ label: 'Remove', value: 'keep', primary: true }]),
+    body,
+    actions: [{ label: 'Cancel', value: null }].concat(what
+      ? [{ label: keepLabel, value: 'keep' }, { label: delLabel, value: 'delete', primary: true }]
+      : [{ label: 'Remove', value: 'keep', primary: true }]),
   });
   if (choice !== 'keep' && choice !== 'delete') return;
   if (choice === 'delete') S.letters = S.letters.filter((l) => l.kidId !== k.id);
-  else for (const l of S.letters) if (l.kidId === k.id) delete l.kidId;
+  else {
+    for (const l of S.letters) if (l.kidId === k.id) delete l.kidId;
+    if (hasNotes) { mergeKnows(S.shared, k.notes, k.name); saveSharedKnows(); }
+  }
   S.kids = S.kids.filter((x) => x !== k); saveKids(); saveLetters();
   if (S.kidId === k.id) S.kidId = null;
   if (S.mFilter === k.id) S.mFilter = 'all';
+  if (S.gFilter === k.id) S.gFilter = 'all';
+  if (S.nFilter === k.id) S.nFilter = 'none';
   updateMailBadge(); renderGrown(); kidsMsg(`${k.name} removed.`);
 }
 function moveLetterTo(l, id) {
@@ -3580,6 +3728,8 @@ function initKids() {
   $('#writer-change').addEventListener('click', openWho);
   const form = $('#kid-add');
   form.addEventListener('submit', (e) => { e.preventDefault(); const inp = $('#kid-new'); if (addKid(inp.value)) { inp.value = ''; renderGrown(); } inp.focus(); });
+  const copy = $('#g-copy-shared');
+  if (copy) copy.addEventListener('click', () => { const k = kidById(S.nFilter); if (k) copySharedTo(k); });
 }
 
 /* ---------- Advent calendar of elf jokes, and the reindeer stamp album ---------- */
@@ -3719,7 +3869,7 @@ function tourSteps() {
     { view: 'home', target: '#countdown', title: 'Sleeps until Christmas',
       body: 'This clock counts the sleeps left until Christmas and updates by itself. It is a favorite at bedtime.' },
     { view: 'home', target: '#btn-grown', title: 'For grown-ups',
-      body: 'Behind a quick grown-up question: private notes Santa can simply "know", things he should not promise, a wish list keeper, every letter with any heads-up notes, and settings for reply length, handwriting, pace, read-aloud, calendar doors, and sounds, plus a way to buy the elves some cocoa if you like. You can replay this tour there.' },
+      body: 'Behind a quick grown-up question: private notes for each child that Santa can simply "know", things he should not promise, a wish list keeper, every letter with any heads-up notes, and settings for reply length, handwriting, pace, read-aloud, calendar doors, and sounds, plus a way to buy the elves some cocoa if you like. You can replay this tour there.' },
     { view: 'home', target: '#link-privacy', title: 'Privacy in one line',
       body: 'Only the letter, and any drawing or photo, goes to the AI to write the reply. Nothing is kept on our servers, and letters stay on this device.' },
   ];
@@ -4153,7 +4303,7 @@ function renderGrown() {
   $('#gate').hidden = true; $('#grown').hidden = false;
   renderFriends();
   let seen = false; for (const l of S.letters) if (l.reply && /^heads up/i.test(l.reply.note || '') && !l.noteSeen) { l.noteSeen = true; seen = true; } if (seen) { saveLetters(); updateHeadsUp(); }
-  $('#g-notes').value = S.notes; $('#g-avoid').value = S.avoid; syncSettings();
+  syncKnowsForm(); syncSettings();
   const wl = $('#g-wishes'); wl.textContent = '';
   renderKidList(); renderKidFilter($('#g-kidfilter'), 'gFilter', renderGrown); renderKidFilter($('#g-kidfilter-2'), 'gFilter', renderGrown);
   const real = S.letters.filter((l) => l.reply && !l.welcome && passesFilter(l, 'gFilter')).slice().reverse();
@@ -4192,8 +4342,10 @@ function initExtras() {
     openGrown.ok = true; Track.first('grown_unlocked'); renderGrown();
   });
   const saved = () => { const s = $('#g-saved'); s.textContent = 'Saved on this device.'; clearTimeout(saved._t); saved._t = setTimeout(() => { s.textContent = ''; }, 2000); };
-  $('#g-notes').addEventListener('input', (e) => { S.notes = e.target.value; store.set('notes', S.notes); saved(); });
-  $('#g-avoid').addEventListener('input', (e) => { S.avoid = e.target.value; store.set('avoid', S.avoid); saved(); });
+  for (const [key, sel] of KNOW_FIELDS) {
+    const n = $(sel); if (!n) continue;
+    n.addEventListener('input', (e) => { knowsOf(S.nFilter === 'none' ? '' : S.nFilter)[key] = e.target.value; persistKnows(); saved(); });
+  }
   for (const seg of $$('[data-setting]')) seg.addEventListener('click', (e) => { const b = e.target.closest('.seg-btn'); if (!b) return; S.settings[seg.dataset.setting] = b.dataset.val; store.set('settings', S.settings); syncSettings(); });
   $('#g-copy').addEventListener('click', async () => {
     const lines = S.letters.filter((l) => l.reply && !l.welcome && passesFilter(l, 'gFilter')).flatMap((l) => (l.reply.wishes || []).map((w) => `${w} (${whoOf(l) || 'unsigned'})`));

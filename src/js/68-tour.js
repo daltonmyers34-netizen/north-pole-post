@@ -29,7 +29,7 @@ function tourSteps() {
     { view: 'home', target: '#countdown', title: 'Sleeps until Christmas',
       body: 'This clock counts the sleeps left until Christmas and updates by itself. It is a favorite at bedtime.' },
     { view: 'home', target: '#btn-grown', title: 'For grown-ups',
-      body: 'Behind a quick grown-up question: private notes Santa can simply "know", things he should not promise, a wish list keeper, every letter with any heads-up notes, and settings for reply length, handwriting, pace, read-aloud, calendar doors, and sounds, plus a way to buy the elves some cocoa if you like. You can replay this tour there.' },
+      body: 'Behind a quick grown-up question: private notes for each child that Santa can simply "know", things he should not promise, a wish list keeper, every letter with any heads-up notes, and settings for reply length, handwriting, pace, read-aloud, calendar doors, and sounds, plus a way to buy the elves some cocoa if you like. You can replay this tour there.' },
     { view: 'home', target: '#link-privacy', title: 'Privacy in one line',
       body: 'Only the letter, and any drawing or photo, goes to the AI to write the reply. Nothing is kept on our servers, and letters stay on this device.' },
   ];

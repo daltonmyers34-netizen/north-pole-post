@@ -324,12 +324,38 @@ const Cap = {
 /* Kids (optional): first names kept on this device only. A letter never needs one. */
 const KIDS_MAX = 8;
 function cleanKidName(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24); }
+const KNOW_KEYS = ['interests', 'family', 'wins', 'wishes', 'extra', 'avoid'];
+const KNOW_LIM = { interests: 300, family: 300, wins: 300, wishes: 300, extra: 800, avoid: 200 };
+function emptyKnows() { const o = {}; for (const k of KNOW_KEYS) o[k] = ''; return o; }
+function cleanKnows(raw) {
+  const o = emptyKnows();
+  if (!raw || typeof raw !== 'object') return o;
+  for (const k of KNOW_KEYS) o[k] = String(raw[k] == null ? '' : raw[k]).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, KNOW_LIM[k]);
+  return o;
+}
+function knowsHasContent(n) { return !!n && KNOW_KEYS.some((k) => (n[k] || '').trim()); }
+/* Shared / "No name" notes used to live in npp:notes and npp:avoid. Those keys stay in sync. */
+function loadSharedKnows() {
+  const saved = store.get('knows', null);
+  if (saved && typeof saved === 'object') return cleanKnows(saved);
+  return cleanKnows({ extra: store.get('notes', '') || '', avoid: store.get('avoid', '') || '' });
+}
+function formatKnows(n) {
+  if (!n) return '';
+  const parts = [];
+  if ((n.interests || '').trim()) parts.push('Interests: ' + n.interests.trim());
+  if ((n.family || '').trim()) parts.push('Family, siblings or pets: ' + n.family.trim());
+  if ((n.wins || '').trim()) parts.push('Wins this year: ' + n.wins.trim());
+  if ((n.wishes || '').trim()) parts.push('Wishes (do not promise these): ' + n.wishes.trim());
+  if ((n.extra || '').trim()) parts.push(n.extra.trim());
+  return parts.join('\n').slice(0, 1200);
+}
 function cleanKids(list) {
   const out = [], seen = {};
   for (const k of Array.isArray(list) ? list : []) {
     const name = cleanKidName(k && k.name), id = k && typeof k.id === 'string' ? k.id.replace(/[^a-z0-9]/gi, '').slice(0, 20) : '';
     if (!name || !id || seen[id] || out.length >= KIDS_MAX) continue;
-    seen[id] = 1; out.push({ id, name });
+    seen[id] = 1; out.push({ id, name, notes: cleanKnows(k.notes) });
   }
   return out;
 }
@@ -337,13 +363,14 @@ function cleanKids(list) {
 /* App state */
 const S = {
   settings: Object.assign({ len: 'medium', hand: 'script', tier: 'auto', aloud: 'off', sfx: 'on', doors: 'daily' }, store.get('settings', {})),
-  notes: store.get('notes', ''),
+  notes: store.get('notes', ''), // legacy key, kept in sync with shared knows.extra
   avoid: store.get('avoid', ''),
+  shared: loadSharedKnows(),
   name: store.get('name', ''),
   letters: store.get('letters', []),
   kids: cleanKids(store.get('kids', [])),
   kidId: null, // who is writing right now (this visit only)
-  gFilter: 'all', mFilter: 'all', // grown-ups and mailbox filters: 'all', 'none' or a kid id
+  gFilter: 'all', mFilter: 'all', nFilter: 'none', // filters: 'all', 'none' or a kid id
   elves: store.get('elves', []),
   seenWelcome: store.get('seenWelcome', false),
 };

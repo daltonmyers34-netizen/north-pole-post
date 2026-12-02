@@ -160,7 +160,7 @@ With love and jingle bells,`;
   async function write(letter, hooks = {}) {
     const sample = await Cap.get('sample');
     const ctx = {
-      notes: S.notes, avoid: S.avoid,
+      ...santaKnows(letter),
       prev: S.letters.filter((l) => l.reply && !l.welcome && l.id !== letter.id && sameWriter(l, letter.kidId)).slice(-2).map((l) => ({ date: new Date(l.ts).toDateString(), wishes: (l.reply.wishes || []).join(', '), done: (l.reply.missions || []).filter((_, i) => l.done && l.done[i]).join('; '), santa: (l.reply.letter || '').replace(/\s+/g, ' ').slice(0, 260) })),
     };
     const fail = (why) => { const r = standby(letter, why); if (hooks.onRead) hooks.onRead(r); if (hooks.onLetter) hooks.onLetter(r.letter); if (hooks.onLetterEnd) hooks.onLetterEnd(); r.doodleP = Promise.resolve(null); return r; };

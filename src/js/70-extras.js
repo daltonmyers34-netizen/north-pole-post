@@ -244,7 +244,7 @@ function renderGrown() {
   $('#gate').hidden = true; $('#grown').hidden = false;
   renderFriends();
   let seen = false; for (const l of S.letters) if (l.reply && /^heads up/i.test(l.reply.note || '') && !l.noteSeen) { l.noteSeen = true; seen = true; } if (seen) { saveLetters(); updateHeadsUp(); }
-  $('#g-notes').value = S.notes; $('#g-avoid').value = S.avoid; syncSettings();
+  syncKnowsForm(); syncSettings();
   const wl = $('#g-wishes'); wl.textContent = '';
   renderKidList(); renderKidFilter($('#g-kidfilter'), 'gFilter', renderGrown); renderKidFilter($('#g-kidfilter-2'), 'gFilter', renderGrown);
   const real = S.letters.filter((l) => l.reply && !l.welcome && passesFilter(l, 'gFilter')).slice().reverse();
@@ -283,8 +283,10 @@ function initExtras() {
     openGrown.ok = true; Track.first('grown_unlocked'); renderGrown();
   });
   const saved = () => { const s = $('#g-saved'); s.textContent = 'Saved on this device.'; clearTimeout(saved._t); saved._t = setTimeout(() => { s.textContent = ''; }, 2000); };
-  $('#g-notes').addEventListener('input', (e) => { S.notes = e.target.value; store.set('notes', S.notes); saved(); });
-  $('#g-avoid').addEventListener('input', (e) => { S.avoid = e.target.value; store.set('avoid', S.avoid); saved(); });
+  for (const [key, sel] of KNOW_FIELDS) {
+    const n = $(sel); if (!n) continue;
+    n.addEventListener('input', (e) => { knowsOf(S.nFilter === 'none' ? '' : S.nFilter)[key] = e.target.value; persistKnows(); saved(); });
+  }
   for (const seg of $$('[data-setting]')) seg.addEventListener('click', (e) => { const b = e.target.closest('.seg-btn'); if (!b) return; S.settings[seg.dataset.setting] = b.dataset.val; store.set('settings', S.settings); syncSettings(); });
   $('#g-copy').addEventListener('click', async () => {
     const lines = S.letters.filter((l) => l.reply && !l.welcome && passesFilter(l, 'gFilter')).flatMap((l) => (l.reply.wishes || []).map((w) => `${w} (${whoOf(l) || 'unsigned'})`));

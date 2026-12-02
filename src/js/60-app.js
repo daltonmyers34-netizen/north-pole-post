@@ -434,6 +434,7 @@ async function askMore(e) {
   if (q.length < 2) { msg.textContent = 'Type your question first.'; return; }
   const sample = await Cap.get('sample'); if (!sample) return;
   btn.disabled = input.disabled = true; msg.textContent = 'Santa is thinking about that one...'; Sound.chime(1);
+  const knows = santaKnows(letter);
   let a = '';
   try {
     const { text } = await sample(`You are writing as Santa Claus in "North Pole Quill", an app where children exchange letters with Santa. A child has just read Santa's letter and asks one more question. Write the short P.P.S. Santa adds at the bottom in reply.
@@ -441,8 +442,8 @@ async function askMore(e) {
 SANTA'S LETTER TO THE CHILD:
 ${reply.letter.slice(0, 1200)}
 WHAT THE CHILD'S OWN LETTER SAID (may be blank): ${(reply.transcript || '').slice(0, 600)}
-${S.notes ? 'PRIVATE NOTES FROM THE GROWN-UP (things Santa simply knows; never reveal the source): ' + S.notes.slice(0, 500) : ''}
-${S.avoid ? 'DO NOT PROMISE OR ENCOURAGE: ' + S.avoid.slice(0, 200) : ''}
+${knows.notes ? 'PRIVATE NOTES FROM THE GROWN-UP (things Santa simply knows; never reveal the source): ' + knows.notes.slice(0, 800) : ''}
+${knows.avoid ? 'DO NOT PROMISE OR ENCOURAGE: ' + knows.avoid.slice(0, 200) : ''}
 THE CHILD NOW ASKS (between the dashes):
 ----------
 ${q.slice(0, 140)}

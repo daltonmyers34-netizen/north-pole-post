@@ -567,3 +567,10 @@ body.tour-open { overscroll-behavior: none; }
 .kidsel { min-height: 40px; border-radius: 10px; border: 1.5px solid rgba(238,243,255,.35); background: rgba(238,243,255,.07); color: var(--snow); font: inherit; font-size: .92rem; padding: 0 8px; }
 .kidsel option { color: #15392b; }
 .kid-rename input { width: 100%; min-height: 52px; border-radius: 12px; border: 2px solid rgba(238,243,255,.5); background: rgba(10,21,51,.6); color: var(--snow); font: inherit; font-size: 1.3rem; padding: 0 14px; }
+
+/* Per-kid "What Santa knows" fields */
+.panel .field-hint { margin: -4px 0 0; font-size: .88rem; font-weight: 600; max-width: 62ch; }
+.panel .knows-for { color: var(--gold); font-weight: 800; margin: 0; }
+#g-knows .kidfilter { margin: 0; }
+#g-copy-shared { align-self: flex-start; min-height: 44px; padding: 0 16px; font-size: .95rem; }
+#g-knows textarea { min-height: 0; }

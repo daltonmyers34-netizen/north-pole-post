@@ -25,7 +25,7 @@ A child writes a letter to Santa (typed, drawn with finger/stylus, or a photo of
 | `src/js/40-sketch.js` | `Sketch`: the child's drawing canvas (pressure, crayon, glitter, stamps) |
 | `src/js/50-santa.js` | `Santa.write`: the prompt, streaming parser, doodle call, standby letter, SVG-path flattener |
 | `src/js/60-app.js` | Views, the send ceremony, reply flow, P.P.S. question, read-aloud, wiring |
-| `src/js/62-kids.js` | Optional kids: saved first names (`npp:kids`, `kidId` on letters), the "Who's writing?" picker (`#v-who`), mailbox and grown-ups filters, add/rename/remove. With no kids saved none of it shows. Test: `node tools/flow-kids.js` |
+| `src/js/62-kids.js` | Optional kids: saved first names and per-kid notes (`npp:kids`, `npp:knows`, `kidId` on letters), the "Who's writing?" picker (`#v-who`), mailbox and grown-ups filters, add/rename/remove. With no kids saved none of it shows. Test: `node tools/flow-kids.js` |
 | `src/js/65-fun.js` | Advent calendar of jokes, reindeer stamp album |
 | `src/js/70-extras.js` | Kindness missions, Nice List and certificate, mailbox, grown-ups area, boot |
 | `src/fonts.json` | Single-stroke glyph data for EMS Allure, EMS Elfin, Hershey Script Medium |
