@@ -35,7 +35,7 @@ Your friend at the top of the world,`,
 
 let view = 'home', mode = 'type', photoBlob = null, heroScribe = null, R = null, wireI = 0, elfTimer = 0, aloudState = 'idle', writer = 'santa';
 let legalFrom = '';
-let welcomeAnswer = 0, welcomeNext = null, sessionAgreed = false, globeShakes = 0, markTaps = 0;
+let welcomeNext = null, sessionAgreed = false, globeShakes = 0, markTaps = 0;
 
 function show(name) {
   // Fallback: if the agreement is missing (storage cleared mid-visit), ask before writing starts.
@@ -203,10 +203,6 @@ function setWelcomeVisible(on) {
 function openWelcome(next, keep) {
   if (next !== undefined) welcomeNext = next;
   if (!keep) {
-    const q = grownUpQuestion();
-    welcomeAnswer = q.a;
-    $('#wg-q').textContent = q.q;
-    $('#wg-answer').value = '';
     $('#wg-check').checked = false;
     $('#wg-msg').textContent = '';
   }
@@ -624,7 +620,6 @@ function initApp() {
   $('#wg-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const msg = $('#wg-msg');
-    if (parseInt($('#wg-answer').value, 10) !== welcomeAnswer) { msg.textContent = 'Not quite. A grown-up can try that one again.'; $('#wg-answer').focus(); $('#wg-answer').select(); return; }
     if (!$('#wg-check').checked) { msg.textContent = 'Please tick the box to agree to the Privacy policy and Terms.'; $('#wg-check').focus(); return; }
     passWelcome();
   });

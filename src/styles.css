@@ -464,10 +464,6 @@ p { margin: 0; }
 .wg-sub { margin: 0; font-family: var(--font-kid); font-size: 1.45rem; line-height: 1.2; color: var(--kid-ink); }
 .wg-body { margin: 0; font-size: .95rem; color: #3b4a42; }
 .wg-form { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
-.wg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.wg-row label { font-weight: 800; font-size: 1.15rem; }
-#wg-answer { width: 120px; min-height: 54px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: inherit; font-size: 1.5rem; font-weight: 800; text-align: center; }
-#wg-answer:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .wg-card .check { background: #fff; color: var(--ink); border-color: var(--red); }
 .wg-card .check:has(input:checked) { background: #fff4d6; border-color: #1d5a45; }
 .wg-card .check a { color: var(--red-deep); }
