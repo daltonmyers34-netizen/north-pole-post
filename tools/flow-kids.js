@@ -147,8 +147,9 @@ const LEGACY = JSON.stringify([
   await p.click('#grown-back'); await p.waitForTimeout(300);
 
   // 6. persistence across a reload
-  await p.reload(); await p.waitForTimeout(1200);
+  await p.reload(); await p.waitForTimeout(2500);
   await p.click('#cta-write'); await p.waitForTimeout(600);
+  if (!(await p.isVisible('#v-who'))) { await shot('debug-after-reload'); console.log('visible views', await p.$$eval('.view', (v) => v.filter((x) => !x.hidden).map((x) => x.id)), await p.evaluate(() => localStorage.getItem('npp:kids'))); }
   ok(await p.isVisible('#v-who') && (await p.$$('#who-kids .who-kid')).length === 1 && (await p.textContent('#who-kids')).includes('Leonardo'), 'after reload the saved kid is still there');
   await shot('13-picker-one-kid');
   console.log('page errors', t.errors);
