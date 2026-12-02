@@ -354,6 +354,11 @@ p { margin: 0; }
 .gletters .gl-tx { font-size: .92rem; color: var(--snow-dim); font-style: italic; }
 .gletters .gl-actions { display: flex; gap: 4px 16px; flex-wrap: wrap; }
 .gletters .linkbtn { padding: 6px 0; }
+.friends { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.friends li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 14px; min-height: var(--tap); padding: 4px 0; border-bottom: 1px solid rgba(238,243,255,.12); }
+.friends li:last-child { border-bottom: 0; }
+.friends a { font-weight: 800; text-underline-offset: 3px; }
+.friends span { color: var(--snow-dim); font-size: .92rem; }
 .empty { color: var(--snow-dim); }
 .setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 6px 0; font-weight: 700; }
 
