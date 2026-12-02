@@ -222,7 +222,7 @@ function hideQuillHint() {
 }
 function showQuillHint(letter) {
   const n = $('#quill-hint'); if (!n) return;
-  if (!letter || letter.welcome || quillHintSeen()) { n.hidden = true; return; }
+  if (!letter || letter.welcome || (letter.reply && letter.reply.standby) || quillHintSeen()) { n.hidden = true; return; }
   n.hidden = false;
   markQuillHint();
   Track.ev('donate_hint', { act: 'shown' });
