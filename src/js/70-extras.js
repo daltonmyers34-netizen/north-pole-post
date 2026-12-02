@@ -31,7 +31,7 @@ let listLetter = null;
 async function openNiceList(letter) {
   Track.ev('nicelist_opened');
   listLetter = letter;
-  let name = (letter.reply && letter.reply.name) || letter.from || S.name;
+  let name = whoOf(letter) || S.name;
   if (!name) {
     const inp = el('input', { type: 'text', id: 'ask-name', maxlength: 24, placeholder: 'first name', autocomplete: 'off', style: 'width:100%;min-height:52px;border-radius:12px;border:2px solid rgba(238,243,255,.5);background:rgba(10,21,51,.6);color:#eef3ff;font:inherit;font-size:1.3rem;padding:0 14px' });
     const ok = await modal({ title: 'Whose name should the elves look for?', body: el('div', null, [el('label', { for: 'ask-name', class: 'sr-only', text: 'First name' }), inp]), actions: [{ label: 'Check the list', value: true, primary: true }] });
@@ -161,11 +161,15 @@ function saveLetterPicture(letter) { offerPicture(letterPicture(letter), 'letter
 function openMailbox() {
   Track.ev('mailbox_opened');
   show('mailbox');
+  renderMailbox();
+}
+function renderMailbox() {
   const ul = $('#envelopes'); ul.textContent = '';
-  const letters = S.letters.filter((l) => l.reply).slice().reverse();
+  renderKidFilter($('#mail-kids'), 'mFilter', renderMailbox);
+  const letters = S.letters.filter((l) => l.reply && (l.welcome || passesFilter(l, 'mFilter'))).slice().reverse();
   $('#mailbox-sub').textContent = letters.length === 1 ? 'One letter from Santa. Tap it to open.' : `${letters.length} letters from Santa. Tap one to open it.`;
   for (const l of letters) {
-    const d = new Date(l.ts), who = (l.reply.name || l.from || '').trim();
+    const d = new Date(l.ts), who = whoOf(l);
     const b = el('button', { class: 'envcard' + (l.read ? '' : ' unread'), type: 'button', 'aria-label': `Letter from Santa${who ? ' to ' + who : ''}, ${MONTHS[d.getMonth()]} ${d.getDate()}${l.read ? '' : ', new'}` }, [
       (() => { const st = el('span', { class: 'stampette', 'aria-hidden': 'true' }); st.innerHTML = '<svg viewBox="0 0 60 72"><rect x="5" y="5" width="50" height="62" fill="#1d5a45"/><path d="M30 14l11 16h-6l9 13h-9l8 11H17l8-11h-9l9-13h-6z" fill="#f7ecd4"/><rect x="27" y="54" width="6" height="8" fill="#f7ecd4"/></svg>'; return st; })(),
       el('span', { class: 'pm' }, [el('span', { text: 'North Pole' }), el('b', { text: MON3[d.getMonth()] + ' ' + d.getDate() }), el('span', { text: 'Air mail' })]),
@@ -242,20 +246,22 @@ function renderGrown() {
   let seen = false; for (const l of S.letters) if (l.reply && /^heads up/i.test(l.reply.note || '') && !l.noteSeen) { l.noteSeen = true; seen = true; } if (seen) { saveLetters(); updateHeadsUp(); }
   $('#g-notes').value = S.notes; $('#g-avoid').value = S.avoid; syncSettings();
   const wl = $('#g-wishes'); wl.textContent = '';
-  const real = S.letters.filter((l) => l.reply && !l.welcome).slice().reverse();
+  renderKidList(); renderKidFilter($('#g-kidfilter'), 'gFilter', renderGrown); renderKidFilter($('#g-kidfilter-2'), 'gFilter', renderGrown);
+  const real = S.letters.filter((l) => l.reply && !l.welcome && passesFilter(l, 'gFilter')).slice().reverse();
   const wishes = []; for (const l of real) for (const w of (l.reply.wishes || [])) wishes.push([w, l]);
-  if (!wishes.length) wl.append(el('li', { class: 'empty', text: 'No wishes yet. They appear here after the first letter.' }));
-  for (const [w, l] of wishes) { const d = new Date(l.ts); wl.append(el('li', null, [el('span', { text: w }), el('span', { text: `${l.reply.name || l.from || 'unsigned'}, ${MON3[d.getMonth()][0] + MON3[d.getMonth()].slice(1).toLowerCase()} ${d.getDate()}` })])); }
+  if (!wishes.length) wl.append(el('li', { class: 'empty', text: S.gFilter === 'all' ? 'No wishes yet. They appear here after the first letter.' : 'No wishes here yet.' }));
+  for (const [w, l] of wishes) { const d = new Date(l.ts); wl.append(el('li', null, [el('span', { text: w }), el('span', { text: `${whoOf(l) || 'unsigned'}, ${MON3[d.getMonth()][0] + MON3[d.getMonth()].slice(1).toLowerCase()} ${d.getDate()}` })])); }
   $('#g-copy').hidden = !wishes.length;
   const gl = $('#g-letters'); gl.textContent = '';
-  if (!real.length) gl.append(el('li', { class: 'empty', text: 'No letters have been sent yet.' }));
+  if (!real.length) gl.append(el('li', { class: 'empty', text: S.gFilter === 'all' ? 'No letters have been sent yet.' : 'No letters here yet.' }));
   for (const l of real) {
     const d = new Date(l.ts), note = l.reply.note || '', heads = /^heads up/i.test(note);
     gl.append(el('li', null, [
-      el('div', { class: 'gl-head' }, [el('span', { text: `${l.reply.name || l.from || 'Unsigned'}'s letter` }), el('span', { text: `${MONTHS[d.getMonth()]} ${d.getDate()}` })]),
+      el('div', { class: 'gl-head' }, [el('span', { text: `${whoOf(l) || 'Unsigned'}'s letter` }), el('span', { text: `${MONTHS[d.getMonth()]} ${d.getDate()}` })]),
       note ? el('div', { class: 'gl-note' + (heads ? ' headsup' : ''), text: note }) : null,
       l.reply.transcript ? el('div', { class: 'gl-tx', text: l.reply.transcript.slice(0, 400) }) : null,
       l.reply.standby ? el('div', { class: 'gl-note', text: 'This reply was a standby letter (the AI helper was not reachable).' }) : null,
+      S.kids.length ? kidPicker(l) : null,
       el('div', { class: 'gl-actions' }, [
         el('button', { class: 'linkbtn', type: 'button', text: 'Open', onclick: () => openReply(l, {}) }),
         el('button', { class: 'linkbtn', type: 'button', text: 'Delete', onclick: async () => { const ok = await modal({ title: 'Delete this letter?', body: 'The letter and Santa\'s reply will be removed from this device.', actions: [{ label: 'Keep it', value: false }, { label: 'Delete', value: true, primary: true }] }); if (ok) { S.letters = S.letters.filter((x) => x !== l); saveLetters(); updateMailBadge(); renderGrown(); } } }),
@@ -281,7 +287,7 @@ function initExtras() {
   $('#g-avoid').addEventListener('input', (e) => { S.avoid = e.target.value; store.set('avoid', S.avoid); saved(); });
   for (const seg of $$('[data-setting]')) seg.addEventListener('click', (e) => { const b = e.target.closest('.seg-btn'); if (!b) return; S.settings[seg.dataset.setting] = b.dataset.val; store.set('settings', S.settings); syncSettings(); });
   $('#g-copy').addEventListener('click', async () => {
-    const lines = S.letters.filter((l) => l.reply && !l.welcome).flatMap((l) => (l.reply.wishes || []).map((w) => `${w} (${l.reply.name || l.from || 'unsigned'})`));
+    const lines = S.letters.filter((l) => l.reply && !l.welcome && passesFilter(l, 'gFilter')).flatMap((l) => (l.reply.wishes || []).map((w) => `${w} (${whoOf(l) || 'unsigned'})`));
     Track.ev('wishlist_copied');
     try { await navigator.clipboard.writeText(lines.join('\n')); toast('Wish list copied.'); } catch (e) { modal({ title: 'Wish list', body: el('pre', { text: lines.join('\n'), style: 'white-space:pre-wrap;font:inherit;margin:0' }) }); }
   });

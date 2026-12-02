@@ -40,6 +40,8 @@ let welcomeNext = null, sessionAgreed = false, globeShakes = 0, markTaps = 0;
 function show(name) {
   // Fallback: if the agreement is missing (storage cleared mid-visit), ask before writing starts.
   if (name === 'write' && !agreed()) { openWelcome(() => show('write')); return; }
+  // Only when a grown-up saved kid names: ask who is writing first. The picker always has a skip button.
+  if (name === 'write') { if (S.kids.length && !show.whoDone) { openWho(); return; } show.whoDone = false; }
   if (view === 'reply' && name !== 'reply') stopReply();
   if (view === 'advent' && name !== 'advent' && jokeScribe) jokeScribe.stop();
   for (const v of $$('.view')) v.hidden = v.dataset.view !== name;
@@ -49,7 +51,7 @@ function show(name) {
   window.scrollTo(0, 0);
   const h = el2.querySelector('h2'); if (h && show.used) try { h.focus({ preventScroll: true }); } catch (e) {}
   show.used = true;
-  if (name === 'write') { requestAnimationFrame(() => Sketch.resize()); rememberLine(); Track.first('write_opened'); }
+  if (name === 'write') { syncWriter(); requestAnimationFrame(() => Sketch.resize()); rememberLine(); Track.first('write_opened'); }
   if (name === 'home') { if (heroScribe) heroScribe.relayout(); else initHero(); }
   const backP = $('#privacy-return'), backT = $('#terms-return');
   if (backP) backP.hidden = name !== 'privacy' || !legalFrom;
@@ -181,10 +183,11 @@ function fitImage(blob, maxEdge = 1600) {
 }
 function rememberLine() {
   const elr = $('#remember'); if (!elr) return;
-  const prev = S.letters.filter((l) => l.reply && !l.welcome).slice(-1)[0];
+  const kidId = currentKid() ? S.kidId : '';
+  const prev = S.letters.filter((l) => l.reply && !l.welcome && sameWriter(l, kidId)).slice(-1)[0];
   if (!prev) { elr.hidden = true; return; }
   const wish = (prev.reply.wishes || [])[0];
-  const name = (prev.reply.name || prev.from || '').trim();
+  const name = whoOf(prev);
   elr.hidden = false;
   elr.textContent = name
     ? `Santa still remembers ${name}${wish ? ', and the wish for ' + wish : ''}.`
@@ -233,9 +236,11 @@ async function send() {
   btn.disabled = true;
   // The agreement was given before writing started. Re-save it if storage was cleared mid-letter.
   if (sessionAgreed && !consentOk()) store.set('consent', { v: CONSENT_V, at: Date.now() });
-  const letter = { id: Date.now().toString(36), ts: Date.now(), from: S.name, mode, voice: writer, text: mode === 'type' ? text : '', seed: Math.floor(Math.random() * 1e9), read: true, done: [false, false, false] };
+  const kidNow = currentKid();
+  const letter = { id: Date.now().toString(36), ts: Date.now(), from: kidNow ? kidNow.name : S.name, mode, voice: writer, text: mode === 'type' ? text : '', seed: Math.floor(Math.random() * 1e9), read: true, done: [false, false, false] };
   try {
-    if (mode === 'type') letter.thumb = typedThumb(text, S.name);
+    if (kidNow) letter.kidId = kidNow.id;
+    if (mode === 'type') letter.thumb = typedThumb(text, letter.from);
     else if (mode === 'draw') { letter.image = await canvasBlob(Sketch.render(1100, true)); letter.thumb = Sketch.render(420, true).toDataURL('image/jpeg', 0.72); }
     else { letter.image = await fitImage(photoBlob); letter.thumb = await blobToThumb(letter.image); }
   } catch (e) { btn.disabled = false; msg.textContent = 'That picture could not be prepared. Try a different one.'; return; }
@@ -466,6 +471,7 @@ Rules: one or two short sentences, 30 words at most, in the language of the ques
 function persistReply(letter, reply) {
   const dp = reply.doodleP || Promise.resolve(null);
   letter.reply = Object.assign({}, reply, { polys: null }); delete letter.reply.doodleP;
+  if (letter.kidId && letter.from) letter.reply.name = letter.from; // a saved child's letter carries that child's name
   letter.read = false;
   if (!S.letters.includes(letter)) S.letters.push(letter);
   saveLetters(); updateMailBadge(); updateHeadsUp();
@@ -496,7 +502,7 @@ function initApp() {
   if (!S.letters.some((l) => l.welcome)) { S.letters.unshift({ id: 'welcome', welcome: true, ts: Date.now(), from: '', mode: 'type', seed: 2412, read: false, reply: { name: '', wishes: [], letter: WELCOME.letter, ps: WELCOME.ps, polys: LOCAL_DOODLES.star(), draw: 'a wishing star', missions: [], title: '', note: '' } }); saveLetters(); }
   Scene.markFound(S.elves);
   Scene.init();
-  initWrite(); initExtras();
+  initWrite(); initExtras(); initKids();
   updateCountdown(); tickWire(); setInterval(tickWire, 5200); setInterval(updateCountdown, 60000);
   updateMailBadge(); updateElfCount(); updateHeadsUp();
   let markTimer = 0;

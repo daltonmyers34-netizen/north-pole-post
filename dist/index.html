@@ -572,6 +572,41 @@ body.tour-open { overscroll-behavior: none; }
 .panel.cocoa a.cocoa-go { min-height: 40px; padding: 0 14px; font-size: .92rem; color: #fff6ea; text-decoration: none; }
 .panel.cocoa a.cocoa-venmo { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 8px; color: #1d5a45; font-weight: 800; font-size: .9rem; text-underline-offset: 3px; }
 
+/* ---------- KIDS (optional): who's writing, and the grown-ups list ---------- */
+.who-wrap { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.who-sub { color: var(--snow-dim); font-size: 1.1rem; font-weight: 700; }
+.who-kids { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.who-kid { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 78px; padding: 10px 18px 10px 12px; border-radius: 22px; border: 2px solid rgba(238,243,255,.38); background: rgba(10,21,51,.72); backdrop-filter: blur(6px); color: var(--snow); text-align: left; transition: transform .12s ease, border-color .12s ease; }
+.who-kid:hover { border-color: var(--gold); transform: translateY(-2px); }
+.who-kid:active { transform: translateY(1px) scale(.985); }
+.who-av { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; background: var(--c, var(--red)); color: #fff; font-family: var(--font-kid); font-size: 1.9rem; font-style: normal; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+.who-av.small { width: 38px; height: 38px; font-size: 1.35rem; }
+.who-nm { font-family: var(--font-kid); font-size: 1.9rem; line-height: 1.1; overflow-wrap: anywhere; }
+.who-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.who-actions .btn { flex: 1 1 200px; }
+#writer-change { padding: 6px 4px; white-space: nowrap; }
+.signrow { flex-wrap: wrap; }
+.signrow input[readonly] { border-bottom-style: dashed; cursor: default; }
+.kidlist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.kidlist li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(238,243,255,.12); }
+.kidlist li.empty { border: 0; }
+.kl-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kl-name b { font-size: 1.1rem; overflow-wrap: anywhere; }
+.kl-name small { color: var(--snow-dim); font-size: .85rem; }
+.kl-actions { display: flex; gap: 2px 10px; flex-wrap: wrap; justify-content: flex-end; }
+.kl-actions .linkbtn { padding: 10px 4px; }
+.kid-add-row { display: flex; gap: 10px; }
+.kid-add-row input { flex: 1; min-width: 0; }
+.kid-add-row .btn { min-height: var(--tap); padding: 0 22px; font-size: 1rem; }
+.kidfilter { margin: 2px 0 6px; }
+.kidfilter .chip { border-style: solid; }
+.kidfilter .chip[aria-pressed="true"] { background: var(--snow); color: var(--night); border-color: var(--snow); }
+.mailbox-wrap .kidfilter { margin: 0; }
+.kidsel-wrap { display: inline-flex; align-items: center; gap: 8px; margin: 0 !important; font-weight: 700; font-size: .92rem; color: var(--snow-dim); }
+.kidsel { min-height: 40px; border-radius: 10px; border: 1.5px solid rgba(238,243,255,.35); background: rgba(238,243,255,.07); color: var(--snow); font: inherit; font-size: .92rem; padding: 0 8px; }
+.kidsel option { color: #15392b; }
+.kid-rename input { width: 100%; min-height: 52px; border-radius: 12px; border: 2px solid rgba(238,243,255,.5); background: rgba(10,21,51,.6); color: var(--snow); font: inherit; font-size: 1.3rem; padding: 0 14px; }
+
 </style>
 </head>
 <body>
@@ -709,6 +744,7 @@ body.tour-open { overscroll-behavior: none; }
         <div class="signrow">
           <label for="kid-name">From</label>
           <input id="kid-name" type="text" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="your first name">
+          <button class="linkbtn" id="writer-change" type="button" hidden>Not you? Change</button>
         </div>
         <p class="formmsg" id="write-msg" role="status" aria-live="polite"></p>
         <div class="sendrow">
@@ -719,6 +755,19 @@ body.tour-open { overscroll-behavior: none; }
     </section>
 
     <!-- SEND CEREMONY -->
+    <!-- WHO'S WRITING (only when a grown-up has saved kid names) -->
+    <section class="view" id="v-who" data-view="who" hidden>
+      <div class="who-wrap">
+        <h2 tabindex="-1">Who's writing to Santa?</h2>
+        <p class="who-sub">Tap your name. Or just start writing.</p>
+        <ul class="who-kids" id="who-kids"></ul>
+        <div class="who-actions">
+          <button class="btn btn-ghost" id="who-skip" type="button">Just write, no name</button>
+          <button class="btn btn-ghost" id="who-back" type="button">Back</button>
+        </div>
+      </div>
+    </section>
+
     <section class="view" id="v-send" data-view="send" hidden>
       <div class="ceremony" id="ceremony">
         <div class="env-stage" id="env-stage">
@@ -851,6 +900,7 @@ body.tour-open { overscroll-behavior: none; }
       <div class="mailbox-wrap">
         <h2 tabindex="-1">Your mailbox</h2>
         <p class="mailbox-sub" id="mailbox-sub"></p>
+        <div class="chips kidfilter" id="mail-kids" role="group" aria-label="Whose letters?" hidden></div>
         <ul class="envelopes" id="envelopes"></ul>
         <section class="albumbox">
           <h3 id="album-title">Reindeer stamp album</h3>
@@ -964,6 +1014,20 @@ body.tour-open { overscroll-behavior: none; }
             </div>
           </section>
 
+          <section class="panel" id="g-kids" aria-labelledby="kids-title">
+            <h3 id="kids-title">Kids</h3>
+            <p>Optional. Save each child's first name and Santa will ask "Who's writing?" before a letter, so every child gets their own mailbox and history. Skip this and letters work just as they do now. Names stay on this device.</p>
+            <ul class="kidlist" id="g-kidlist"></ul>
+            <form class="kid-add" id="kid-add" novalidate>
+              <label for="kid-new">Add a child</label>
+              <div class="kid-add-row">
+                <input id="kid-new" type="text" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="first name">
+                <button class="btn btn-gold" type="submit">Add</button>
+              </div>
+            </form>
+            <p class="saved" id="g-kids-msg" role="status" aria-live="polite"></p>
+          </section>
+
           <section class="panel">
             <h3>What Santa knows</h3>
             <p>Santa will slip one or two of these into his reply as things he simply knows. Good ones: a new skill, a kind thing they did, a pet, a sibling, something they are nervous about.</p>
@@ -977,12 +1041,14 @@ body.tour-open { overscroll-behavior: none; }
           <section class="panel">
             <h3>Wish list keeper</h3>
             <p>Every wish Santa has read, newest first.</p>
+            <div class="chips kidfilter" id="g-kidfilter" role="group" aria-label="Show letters from" hidden></div>
             <ul class="wishes" id="g-wishes"></ul>
             <button class="btn btn-ghost" id="g-copy" type="button">Copy the wish list</button>
           </section>
 
           <section class="panel">
             <h3>Letters</h3>
+            <div class="chips kidfilter" id="g-kidfilter-2" role="group" aria-label="Show letters from" hidden></div>
             <ul class="gletters" id="g-letters"></ul>
           </section>
 
@@ -1455,6 +1521,19 @@ const Cap = {
   },
 };
 
+/* Kids (optional): first names kept on this device only. A letter never needs one. */
+const KIDS_MAX = 8;
+function cleanKidName(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24); }
+function cleanKids(list) {
+  const out = [], seen = {};
+  for (const k of Array.isArray(list) ? list : []) {
+    const name = cleanKidName(k && k.name), id = k && typeof k.id === 'string' ? k.id.replace(/[^a-z0-9]/gi, '').slice(0, 20) : '';
+    if (!name || !id || seen[id] || out.length >= KIDS_MAX) continue;
+    seen[id] = 1; out.push({ id, name });
+  }
+  return out;
+}
+
 /* App state */
 const S = {
   settings: Object.assign({ len: 'medium', hand: 'script', tier: 'auto', aloud: 'off', sfx: 'on', doors: 'daily' }, store.get('settings', {})),
@@ -1462,12 +1541,18 @@ const S = {
   avoid: store.get('avoid', ''),
   name: store.get('name', ''),
   letters: store.get('letters', []),
+  kids: cleanKids(store.get('kids', [])),
+  kidId: null, // who is writing right now (this visit only)
+  gFilter: 'all', mFilter: 'all', // grown-ups and mailbox filters: 'all', 'none' or a kid id
   elves: store.get('elves', []),
   seenWelcome: store.get('seenWelcome', false),
 };
 function saveLetters() {
-  // keep the newest 14; never store image blobs or in-flight promises
-  if (S.letters.length > 14) { const w = S.letters.filter((l) => l.welcome), rest = S.letters.filter((l) => !l.welcome).slice(-13); S.letters = w.concat(rest); }
+  // keep the newest 14 (per child once there are kids); never store image blobs or in-flight promises
+  const whose = (l) => l.kidId || '';
+  const keep = new Set(), counts = {}, cap = S.letters.some((l) => l.welcome) ? 13 : 14;
+  for (let i = S.letters.length - 1; i >= 0; i--) { const l = S.letters[i]; if (l.welcome) { keep.add(l); continue; } const k = whose(l); counts[k] = (counts[k] || 0) + 1; if (counts[k] <= cap) keep.add(l); }
+  if (keep.size !== S.letters.length) S.letters = S.letters.filter((l) => keep.has(l));
   const plain = (slimFrom) => S.letters.map((l, i) => { const o = {}; for (const k in l) if (k !== 'image' && k[0] !== '_') o[k] = l[k]; if (i < slimFrom) o.thumb = null; return o; });
   if (!store.set('letters', plain(0))) store.set('letters', plain(S.letters.length - 3));
 }
@@ -2660,7 +2745,7 @@ With love and jingle bells,`;
     const sample = await Cap.get('sample');
     const ctx = {
       notes: S.notes, avoid: S.avoid,
-      prev: S.letters.filter((l) => l.reply && !l.welcome && l.id !== letter.id).slice(-2).map((l) => ({ date: new Date(l.ts).toDateString(), wishes: (l.reply.wishes || []).join(', '), done: (l.reply.missions || []).filter((_, i) => l.done && l.done[i]).join('; '), santa: (l.reply.letter || '').replace(/\s+/g, ' ').slice(0, 260) })),
+      prev: S.letters.filter((l) => l.reply && !l.welcome && l.id !== letter.id && sameWriter(l, letter.kidId)).slice(-2).map((l) => ({ date: new Date(l.ts).toDateString(), wishes: (l.reply.wishes || []).join(', '), done: (l.reply.missions || []).filter((_, i) => l.done && l.done[i]).join('; '), santa: (l.reply.letter || '').replace(/\s+/g, ' ').slice(0, 260) })),
     };
     const fail = (why) => { const r = standby(letter, why); if (hooks.onRead) hooks.onRead(r); if (hooks.onLetter) hooks.onLetter(r.letter); if (hooks.onLetterEnd) hooks.onLetterEnd(); r.doodleP = Promise.resolve(null); return r; };
     if (!sample) return fail('offline');
@@ -2753,6 +2838,8 @@ let welcomeNext = null, sessionAgreed = false, globeShakes = 0, markTaps = 0;
 function show(name) {
   // Fallback: if the agreement is missing (storage cleared mid-visit), ask before writing starts.
   if (name === 'write' && !agreed()) { openWelcome(() => show('write')); return; }
+  // Only when a grown-up saved kid names: ask who is writing first. The picker always has a skip button.
+  if (name === 'write') { if (S.kids.length && !show.whoDone) { openWho(); return; } show.whoDone = false; }
   if (view === 'reply' && name !== 'reply') stopReply();
   if (view === 'advent' && name !== 'advent' && jokeScribe) jokeScribe.stop();
   for (const v of $$('.view')) v.hidden = v.dataset.view !== name;
@@ -2762,7 +2849,7 @@ function show(name) {
   window.scrollTo(0, 0);
   const h = el2.querySelector('h2'); if (h && show.used) try { h.focus({ preventScroll: true }); } catch (e) {}
   show.used = true;
-  if (name === 'write') { requestAnimationFrame(() => Sketch.resize()); rememberLine(); Track.first('write_opened'); }
+  if (name === 'write') { syncWriter(); requestAnimationFrame(() => Sketch.resize()); rememberLine(); Track.first('write_opened'); }
   if (name === 'home') { if (heroScribe) heroScribe.relayout(); else initHero(); }
   const backP = $('#privacy-return'), backT = $('#terms-return');
   if (backP) backP.hidden = name !== 'privacy' || !legalFrom;
@@ -2894,10 +2981,11 @@ function fitImage(blob, maxEdge = 1600) {
 }
 function rememberLine() {
   const elr = $('#remember'); if (!elr) return;
-  const prev = S.letters.filter((l) => l.reply && !l.welcome).slice(-1)[0];
+  const kidId = currentKid() ? S.kidId : '';
+  const prev = S.letters.filter((l) => l.reply && !l.welcome && sameWriter(l, kidId)).slice(-1)[0];
   if (!prev) { elr.hidden = true; return; }
   const wish = (prev.reply.wishes || [])[0];
-  const name = (prev.reply.name || prev.from || '').trim();
+  const name = whoOf(prev);
   elr.hidden = false;
   elr.textContent = name
     ? `Santa still remembers ${name}${wish ? ', and the wish for ' + wish : ''}.`
@@ -2946,9 +3034,11 @@ async function send() {
   btn.disabled = true;
   // The agreement was given before writing started. Re-save it if storage was cleared mid-letter.
   if (sessionAgreed && !consentOk()) store.set('consent', { v: CONSENT_V, at: Date.now() });
-  const letter = { id: Date.now().toString(36), ts: Date.now(), from: S.name, mode, voice: writer, text: mode === 'type' ? text : '', seed: Math.floor(Math.random() * 1e9), read: true, done: [false, false, false] };
+  const kidNow = currentKid();
+  const letter = { id: Date.now().toString(36), ts: Date.now(), from: kidNow ? kidNow.name : S.name, mode, voice: writer, text: mode === 'type' ? text : '', seed: Math.floor(Math.random() * 1e9), read: true, done: [false, false, false] };
   try {
-    if (mode === 'type') letter.thumb = typedThumb(text, S.name);
+    if (kidNow) letter.kidId = kidNow.id;
+    if (mode === 'type') letter.thumb = typedThumb(text, letter.from);
     else if (mode === 'draw') { letter.image = await canvasBlob(Sketch.render(1100, true)); letter.thumb = Sketch.render(420, true).toDataURL('image/jpeg', 0.72); }
     else { letter.image = await fitImage(photoBlob); letter.thumb = await blobToThumb(letter.image); }
   } catch (e) { btn.disabled = false; msg.textContent = 'That picture could not be prepared. Try a different one.'; return; }
@@ -3179,6 +3269,7 @@ Rules: one or two short sentences, 30 words at most, in the language of the ques
 function persistReply(letter, reply) {
   const dp = reply.doodleP || Promise.resolve(null);
   letter.reply = Object.assign({}, reply, { polys: null }); delete letter.reply.doodleP;
+  if (letter.kidId && letter.from) letter.reply.name = letter.from; // a saved child's letter carries that child's name
   letter.read = false;
   if (!S.letters.includes(letter)) S.letters.push(letter);
   saveLetters(); updateMailBadge(); updateHeadsUp();
@@ -3209,7 +3300,7 @@ function initApp() {
   if (!S.letters.some((l) => l.welcome)) { S.letters.unshift({ id: 'welcome', welcome: true, ts: Date.now(), from: '', mode: 'type', seed: 2412, read: false, reply: { name: '', wishes: [], letter: WELCOME.letter, ps: WELCOME.ps, polys: LOCAL_DOODLES.star(), draw: 'a wishing star', missions: [], title: '', note: '' } }); saveLetters(); }
   Scene.markFound(S.elves);
   Scene.init();
-  initWrite(); initExtras();
+  initWrite(); initExtras(); initKids();
   updateCountdown(); tickWire(); setInterval(tickWire, 5200); setInterval(updateCountdown, 60000);
   updateMailBadge(); updateElfCount(); updateHeadsUp();
   let markTimer = 0;
@@ -3357,6 +3448,138 @@ function foundElf(p) {
   updateElfCount();
   if (S.elves.length >= 5) { Sound.fanfare(); FX.confetti(); const b = $('.stampbtn[data-stamp="reindeer"]'); if (b) b.hidden = false; toast('You found all five elves! A reindeer stamp is now in your stamp box.', 5200); }
   else toast(`You found a hiding elf! ${S.elves.length} of 5.`);
+}
+
+/* ---------- Kids: optional names for families with more than one child ----------
+   A grown-up can save first names under For grown-ups. With none saved nothing here shows up and the
+   letter flow is exactly the plain one. Names and the letter-to-kid links live in this browser only
+   (localStorage: npp:kids and a kidId on each letter). Nothing about them is sent to our server; the
+   chosen name goes into the letter the same way a typed "From" name always has. */
+const KID_COLORS = ['#e2574a', '#2f8f6b', '#d79d2e', '#4f7bd8', '#a35bc4', '#e07b39', '#2a9db0', '#c9467e'];
+function kidById(id) { return id ? S.kids.find((k) => k.id === id) || null : null; }
+function saveKids() { store.set('kids', S.kids); }
+function currentKid() { return kidById(S.kidId); }
+/* The name to show for a letter: the saved kid's current name, else what the reply or the typed name said. */
+function whoOf(l) { const k = kidById(l && l.kidId); return (k ? k.name : ((l.reply && l.reply.name) || l.from || '')).trim(); }
+function sameWriter(l, kidId) { return (l.kidId || '') === (kidId || ''); }
+function kidColor(k) { return KID_COLORS[Math.max(0, S.kids.indexOf(k)) % KID_COLORS.length]; }
+function kidLetterCount(k) { return S.letters.filter((l) => l.reply && !l.welcome && l.kidId === k.id).length; }
+
+/* ----- the writing desk: who is signing this letter ----- */
+function syncWriter() {
+  if (S.kidId && !kidById(S.kidId)) S.kidId = null;
+  const k = currentKid(), inp = $('#kid-name'), ch = $('#writer-change');
+  inp.readOnly = !!k;
+  inp.value = k ? k.name : S.name;
+  inp.setAttribute('aria-label', k ? `Writing as ${k.name}` : 'Your first name');
+  ch.hidden = !S.kids.length;
+  ch.textContent = k ? 'Not you? Change' : 'Pick a name';
+}
+function openWho() {
+  const ul = $('#who-kids'); ul.textContent = '';
+  for (const k of S.kids) {
+    const b = el('button', { class: 'who-kid', type: 'button', 'data-kid': k.id }, [
+      el('i', { class: 'who-av', 'aria-hidden': 'true', style: `--c:${kidColor(k)}`, text: Array.from(k.name)[0].toUpperCase() }),
+      el('span', { class: 'who-nm', text: k.name }),
+    ]);
+    b.addEventListener('click', () => chooseWriter(k.id));
+    ul.append(el('li', null, b));
+  }
+  show('who');
+}
+function chooseWriter(id) {
+  S.kidId = id && kidById(id) ? id : null;
+  S.mFilter = S.kidId || 'all';
+  Sound.pop();
+  show.whoDone = true; show('write');
+}
+
+/* ----- filters shared by the mailbox and the grown-ups lists ----- */
+function activeFilter(key) { const f = S[key]; if (f !== 'all' && f !== 'none' && !kidById(f)) S[key] = 'all'; return S[key]; }
+function passesFilter(l, key) { const f = activeFilter(key); return f === 'all' || (f === 'none' ? !kidById(l.kidId) : l.kidId === f); }
+function renderKidFilter(box, key, rerender) {
+  box.textContent = ''; box.hidden = !S.kids.length; if (!S.kids.length) return;
+  const f = activeFilter(key);
+  const opts = [['all', 'Everyone']].concat(S.kids.map((k) => [k.id, k.name]));
+  if (f === 'none' || S.letters.some((l) => l.reply && !l.welcome && !kidById(l.kidId))) opts.push(['none', 'No name']);
+  for (const [v, label] of opts) box.append(el('button', { class: 'chip', type: 'button', text: label, 'aria-pressed': f === v ? 'true' : 'false', onclick: () => { S[key] = v; rerender(); } }));
+}
+
+/* ----- For grown-ups: add, rename, remove ----- */
+function kidsMsg(t) { const m = $('#g-kids-msg'); if (!m) return; m.textContent = t; clearTimeout(kidsMsg._t); kidsMsg._t = setTimeout(() => { m.textContent = ''; }, 4000); }
+function renderKidList() {
+  const ul = $('#g-kidlist'); ul.textContent = '';
+  if (!S.kids.length) ul.append(el('li', { class: 'empty', text: 'No kids saved. Letters work fine without any.' }));
+  for (const k of S.kids) {
+    const n = kidLetterCount(k);
+    ul.append(el('li', null, [
+      el('i', { class: 'who-av small', 'aria-hidden': 'true', style: `--c:${kidColor(k)}`, text: Array.from(k.name)[0].toUpperCase() }),
+      el('span', { class: 'kl-name' }, [el('b', { text: k.name }), el('small', { text: n === 1 ? '1 letter' : `${n} letters` })]),
+      el('span', { class: 'kl-actions' }, [
+        el('button', { class: 'linkbtn', type: 'button', text: 'Rename', 'aria-label': `Rename ${k.name}`, onclick: () => renameKid(k) }),
+        el('button', { class: 'linkbtn', type: 'button', text: 'Remove', 'aria-label': `Remove ${k.name}`, onclick: () => removeKid(k) }),
+      ]),
+    ]));
+  }
+}
+function addKid(raw) {
+  const name = cleanKidName(raw);
+  if (!name) { kidsMsg('Type a first name first.'); return false; }
+  if (S.kids.length >= KIDS_MAX) { kidsMsg(`That is the most kids we can keep (${KIDS_MAX}).`); return false; }
+  if (S.kids.some((k) => k.name.toLowerCase() === name.toLowerCase())) { kidsMsg(`${name} is already saved.`); return false; }
+  const k = { id: Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), name };
+  S.kids.push(k); saveKids();
+  // earlier letters signed with this same name join this child's mailbox
+  let adopted = 0;
+  for (const l of S.letters) if (!l.welcome && !kidById(l.kidId) && (l.from || '').trim().toLowerCase() === name.toLowerCase()) { l.kidId = k.id; adopted++; }
+  if (adopted) saveLetters();
+  kidsMsg(adopted ? `Saved ${name}. ${adopted} earlier ${adopted === 1 ? 'letter' : 'letters'} signed ${name} moved to ${name}'s mailbox.` : `Saved ${name} on this device.`);
+  return true;
+}
+async function renameKid(k) {
+  const inp = el('input', { type: 'text', id: 'kid-rename', maxlength: 24, value: k.name, autocomplete: 'off', autocapitalize: 'words' });
+  const ok = await modal({ title: `Rename ${k.name}`, body: el('div', { class: 'kid-rename' }, [el('label', { for: 'kid-rename', class: 'sr-only', text: 'New name' }), inp]), actions: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, primary: true }] });
+  if (!ok) return;
+  const name = cleanKidName(inp.value);
+  if (!name || name === k.name) return;
+  if (S.kids.some((x) => x !== k && x.name.toLowerCase() === name.toLowerCase())) { kidsMsg(`${name} is already saved.`); return; }
+  k.name = name; saveKids();
+  for (const l of S.letters) if (l.kidId === k.id) { l.from = name; if (l.reply) l.reply.name = name; }
+  saveLetters(); renderGrown(); kidsMsg(`Renamed to ${name}.`);
+}
+async function removeKid(k) {
+  const n = kidLetterCount(k);
+  const choice = await modal({
+    title: `Remove ${k.name}?`,
+    body: n ? `${k.name} has ${n === 1 ? '1 letter' : n + ' letters'} on this device. You can keep them (they stay under "No name") or delete them too.` : `${k.name} will be taken off the list.`,
+    actions: [{ label: 'Cancel', value: null }].concat(n ? [{ label: `Remove and keep letters`, value: 'keep' }, { label: 'Remove and delete letters', value: 'delete', primary: true }] : [{ label: 'Remove', value: 'keep', primary: true }]),
+  });
+  if (choice !== 'keep' && choice !== 'delete') return;
+  if (choice === 'delete') S.letters = S.letters.filter((l) => l.kidId !== k.id);
+  else for (const l of S.letters) if (l.kidId === k.id) delete l.kidId;
+  S.kids = S.kids.filter((x) => x !== k); saveKids(); saveLetters();
+  if (S.kidId === k.id) S.kidId = null;
+  if (S.mFilter === k.id) S.mFilter = 'all';
+  updateMailBadge(); renderGrown(); kidsMsg(`${k.name} removed.`);
+}
+function moveLetterTo(l, id) {
+  const k = kidById(id);
+  if (k) { l.kidId = k.id; l.from = k.name; if (l.reply) l.reply.name = k.name; } else delete l.kidId;
+  saveLetters(); renderGrown();
+}
+function kidPicker(l) {
+  const sel = el('select', { class: 'kidsel', 'aria-label': 'Whose letter is this?' }, [el('option', { value: '', text: 'No name' })].concat(S.kids.map((k) => el('option', { value: k.id, text: k.name }))));
+  sel.value = kidById(l.kidId) ? l.kidId : '';
+  sel.addEventListener('change', () => moveLetterTo(l, sel.value));
+  return el('label', { class: 'kidsel-wrap' }, [el('span', { text: 'Whose: ' }), sel]);
+}
+
+function initKids() {
+  $('#who-skip').addEventListener('click', () => chooseWriter(null));
+  $('#who-back').addEventListener('click', () => show('home'));
+  $('#writer-change').addEventListener('click', openWho);
+  const form = $('#kid-add');
+  form.addEventListener('submit', (e) => { e.preventDefault(); const inp = $('#kid-new'); if (addKid(inp.value)) { inp.value = ''; renderGrown(); } inp.focus(); });
 }
 
 /* ---------- Advent calendar of elf jokes, and the reindeer stamp album ---------- */
@@ -3717,7 +3940,7 @@ let listLetter = null;
 async function openNiceList(letter) {
   Track.ev('nicelist_opened');
   listLetter = letter;
-  let name = (letter.reply && letter.reply.name) || letter.from || S.name;
+  let name = whoOf(letter) || S.name;
   if (!name) {
     const inp = el('input', { type: 'text', id: 'ask-name', maxlength: 24, placeholder: 'first name', autocomplete: 'off', style: 'width:100%;min-height:52px;border-radius:12px;border:2px solid rgba(238,243,255,.5);background:rgba(10,21,51,.6);color:#eef3ff;font:inherit;font-size:1.3rem;padding:0 14px' });
     const ok = await modal({ title: 'Whose name should the elves look for?', body: el('div', null, [el('label', { for: 'ask-name', class: 'sr-only', text: 'First name' }), inp]), actions: [{ label: 'Check the list', value: true, primary: true }] });
@@ -3847,11 +4070,15 @@ function saveLetterPicture(letter) { offerPicture(letterPicture(letter), 'letter
 function openMailbox() {
   Track.ev('mailbox_opened');
   show('mailbox');
+  renderMailbox();
+}
+function renderMailbox() {
   const ul = $('#envelopes'); ul.textContent = '';
-  const letters = S.letters.filter((l) => l.reply).slice().reverse();
+  renderKidFilter($('#mail-kids'), 'mFilter', renderMailbox);
+  const letters = S.letters.filter((l) => l.reply && (l.welcome || passesFilter(l, 'mFilter'))).slice().reverse();
   $('#mailbox-sub').textContent = letters.length === 1 ? 'One letter from Santa. Tap it to open.' : `${letters.length} letters from Santa. Tap one to open it.`;
   for (const l of letters) {
-    const d = new Date(l.ts), who = (l.reply.name || l.from || '').trim();
+    const d = new Date(l.ts), who = whoOf(l);
     const b = el('button', { class: 'envcard' + (l.read ? '' : ' unread'), type: 'button', 'aria-label': `Letter from Santa${who ? ' to ' + who : ''}, ${MONTHS[d.getMonth()]} ${d.getDate()}${l.read ? '' : ', new'}` }, [
       (() => { const st = el('span', { class: 'stampette', 'aria-hidden': 'true' }); st.innerHTML = '<svg viewBox="0 0 60 72"><rect x="5" y="5" width="50" height="62" fill="#1d5a45"/><path d="M30 14l11 16h-6l9 13h-9l8 11H17l8-11h-9l9-13h-6z" fill="#f7ecd4"/><rect x="27" y="54" width="6" height="8" fill="#f7ecd4"/></svg>'; return st; })(),
       el('span', { class: 'pm' }, [el('span', { text: 'North Pole' }), el('b', { text: MON3[d.getMonth()] + ' ' + d.getDate() }), el('span', { text: 'Air mail' })]),
@@ -3928,20 +4155,22 @@ function renderGrown() {
   let seen = false; for (const l of S.letters) if (l.reply && /^heads up/i.test(l.reply.note || '') && !l.noteSeen) { l.noteSeen = true; seen = true; } if (seen) { saveLetters(); updateHeadsUp(); }
   $('#g-notes').value = S.notes; $('#g-avoid').value = S.avoid; syncSettings();
   const wl = $('#g-wishes'); wl.textContent = '';
-  const real = S.letters.filter((l) => l.reply && !l.welcome).slice().reverse();
+  renderKidList(); renderKidFilter($('#g-kidfilter'), 'gFilter', renderGrown); renderKidFilter($('#g-kidfilter-2'), 'gFilter', renderGrown);
+  const real = S.letters.filter((l) => l.reply && !l.welcome && passesFilter(l, 'gFilter')).slice().reverse();
   const wishes = []; for (const l of real) for (const w of (l.reply.wishes || [])) wishes.push([w, l]);
-  if (!wishes.length) wl.append(el('li', { class: 'empty', text: 'No wishes yet. They appear here after the first letter.' }));
-  for (const [w, l] of wishes) { const d = new Date(l.ts); wl.append(el('li', null, [el('span', { text: w }), el('span', { text: `${l.reply.name || l.from || 'unsigned'}, ${MON3[d.getMonth()][0] + MON3[d.getMonth()].slice(1).toLowerCase()} ${d.getDate()}` })])); }
+  if (!wishes.length) wl.append(el('li', { class: 'empty', text: S.gFilter === 'all' ? 'No wishes yet. They appear here after the first letter.' : 'No wishes here yet.' }));
+  for (const [w, l] of wishes) { const d = new Date(l.ts); wl.append(el('li', null, [el('span', { text: w }), el('span', { text: `${whoOf(l) || 'unsigned'}, ${MON3[d.getMonth()][0] + MON3[d.getMonth()].slice(1).toLowerCase()} ${d.getDate()}` })])); }
   $('#g-copy').hidden = !wishes.length;
   const gl = $('#g-letters'); gl.textContent = '';
-  if (!real.length) gl.append(el('li', { class: 'empty', text: 'No letters have been sent yet.' }));
+  if (!real.length) gl.append(el('li', { class: 'empty', text: S.gFilter === 'all' ? 'No letters have been sent yet.' : 'No letters here yet.' }));
   for (const l of real) {
     const d = new Date(l.ts), note = l.reply.note || '', heads = /^heads up/i.test(note);
     gl.append(el('li', null, [
-      el('div', { class: 'gl-head' }, [el('span', { text: `${l.reply.name || l.from || 'Unsigned'}'s letter` }), el('span', { text: `${MONTHS[d.getMonth()]} ${d.getDate()}` })]),
+      el('div', { class: 'gl-head' }, [el('span', { text: `${whoOf(l) || 'Unsigned'}'s letter` }), el('span', { text: `${MONTHS[d.getMonth()]} ${d.getDate()}` })]),
       note ? el('div', { class: 'gl-note' + (heads ? ' headsup' : ''), text: note }) : null,
       l.reply.transcript ? el('div', { class: 'gl-tx', text: l.reply.transcript.slice(0, 400) }) : null,
       l.reply.standby ? el('div', { class: 'gl-note', text: 'This reply was a standby letter (the AI helper was not reachable).' }) : null,
+      S.kids.length ? kidPicker(l) : null,
       el('div', { class: 'gl-actions' }, [
         el('button', { class: 'linkbtn', type: 'button', text: 'Open', onclick: () => openReply(l, {}) }),
         el('button', { class: 'linkbtn', type: 'button', text: 'Delete', onclick: async () => { const ok = await modal({ title: 'Delete this letter?', body: 'The letter and Santa\'s reply will be removed from this device.', actions: [{ label: 'Keep it', value: false }, { label: 'Delete', value: true, primary: true }] }); if (ok) { S.letters = S.letters.filter((x) => x !== l); saveLetters(); updateMailBadge(); renderGrown(); } } }),
@@ -3967,7 +4196,7 @@ function initExtras() {
   $('#g-avoid').addEventListener('input', (e) => { S.avoid = e.target.value; store.set('avoid', S.avoid); saved(); });
   for (const seg of $$('[data-setting]')) seg.addEventListener('click', (e) => { const b = e.target.closest('.seg-btn'); if (!b) return; S.settings[seg.dataset.setting] = b.dataset.val; store.set('settings', S.settings); syncSettings(); });
   $('#g-copy').addEventListener('click', async () => {
-    const lines = S.letters.filter((l) => l.reply && !l.welcome).flatMap((l) => (l.reply.wishes || []).map((w) => `${w} (${l.reply.name || l.from || 'unsigned'})`));
+    const lines = S.letters.filter((l) => l.reply && !l.welcome && passesFilter(l, 'gFilter')).flatMap((l) => (l.reply.wishes || []).map((w) => `${w} (${whoOf(l) || 'unsigned'})`));
     Track.ev('wishlist_copied');
     try { await navigator.clipboard.writeText(lines.join('\n')); toast('Wish list copied.'); } catch (e) { modal({ title: 'Wish list', body: el('pre', { text: lines.join('\n'), style: 'white-space:pre-wrap;font:inherit;margin:0' }) }); }
   });

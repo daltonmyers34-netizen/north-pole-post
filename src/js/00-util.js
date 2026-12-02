@@ -321,6 +321,19 @@ const Cap = {
   },
 };
 
+/* Kids (optional): first names kept on this device only. A letter never needs one. */
+const KIDS_MAX = 8;
+function cleanKidName(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24); }
+function cleanKids(list) {
+  const out = [], seen = {};
+  for (const k of Array.isArray(list) ? list : []) {
+    const name = cleanKidName(k && k.name), id = k && typeof k.id === 'string' ? k.id.replace(/[^a-z0-9]/gi, '').slice(0, 20) : '';
+    if (!name || !id || seen[id] || out.length >= KIDS_MAX) continue;
+    seen[id] = 1; out.push({ id, name });
+  }
+  return out;
+}
+
 /* App state */
 const S = {
   settings: Object.assign({ len: 'medium', hand: 'script', tier: 'auto', aloud: 'off', sfx: 'on', doors: 'daily' }, store.get('settings', {})),
@@ -328,12 +341,18 @@ const S = {
   avoid: store.get('avoid', ''),
   name: store.get('name', ''),
   letters: store.get('letters', []),
+  kids: cleanKids(store.get('kids', [])),
+  kidId: null, // who is writing right now (this visit only)
+  gFilter: 'all', mFilter: 'all', // grown-ups and mailbox filters: 'all', 'none' or a kid id
   elves: store.get('elves', []),
   seenWelcome: store.get('seenWelcome', false),
 };
 function saveLetters() {
-  // keep the newest 14; never store image blobs or in-flight promises
-  if (S.letters.length > 14) { const w = S.letters.filter((l) => l.welcome), rest = S.letters.filter((l) => !l.welcome).slice(-13); S.letters = w.concat(rest); }
+  // keep the newest 14 (per child once there are kids); never store image blobs or in-flight promises
+  const whose = (l) => l.kidId || '';
+  const keep = new Set(), counts = {}, cap = S.letters.some((l) => l.welcome) ? 13 : 14;
+  for (let i = S.letters.length - 1; i >= 0; i--) { const l = S.letters[i]; if (l.welcome) { keep.add(l); continue; } const k = whose(l); counts[k] = (counts[k] || 0) + 1; if (counts[k] <= cap) keep.add(l); }
+  if (keep.size !== S.letters.length) S.letters = S.letters.filter((l) => keep.has(l));
   const plain = (slimFrom) => S.letters.map((l, i) => { const o = {}; for (const k in l) if (k !== 'image' && k[0] !== '_') o[k] = l[k]; if (i < slimFrom) o.thumb = null; return o; });
   if (!store.set('letters', plain(0))) store.set('letters', plain(S.letters.length - 3));
 }

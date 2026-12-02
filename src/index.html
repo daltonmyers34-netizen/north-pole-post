@@ -161,6 +161,7 @@
         <div class="signrow">
           <label for="kid-name">From</label>
           <input id="kid-name" type="text" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="your first name">
+          <button class="linkbtn" id="writer-change" type="button" hidden>Not you? Change</button>
         </div>
         <p class="formmsg" id="write-msg" role="status" aria-live="polite"></p>
         <div class="sendrow">
@@ -171,6 +172,19 @@
     </section>
 
     <!-- SEND CEREMONY -->
+    <!-- WHO'S WRITING (only when a grown-up has saved kid names) -->
+    <section class="view" id="v-who" data-view="who" hidden>
+      <div class="who-wrap">
+        <h2 tabindex="-1">Who's writing to Santa?</h2>
+        <p class="who-sub">Tap your name. Or just start writing.</p>
+        <ul class="who-kids" id="who-kids"></ul>
+        <div class="who-actions">
+          <button class="btn btn-ghost" id="who-skip" type="button">Just write, no name</button>
+          <button class="btn btn-ghost" id="who-back" type="button">Back</button>
+        </div>
+      </div>
+    </section>
+
     <section class="view" id="v-send" data-view="send" hidden>
       <div class="ceremony" id="ceremony">
         <div class="env-stage" id="env-stage">
@@ -303,6 +317,7 @@
       <div class="mailbox-wrap">
         <h2 tabindex="-1">Your mailbox</h2>
         <p class="mailbox-sub" id="mailbox-sub"></p>
+        <div class="chips kidfilter" id="mail-kids" role="group" aria-label="Whose letters?" hidden></div>
         <ul class="envelopes" id="envelopes"></ul>
         <section class="albumbox">
           <h3 id="album-title">Reindeer stamp album</h3>
@@ -416,6 +431,20 @@
             </div>
           </section>
 
+          <section class="panel" id="g-kids" aria-labelledby="kids-title">
+            <h3 id="kids-title">Kids</h3>
+            <p>Optional. Save each child's first name and Santa will ask "Who's writing?" before a letter, so every child gets their own mailbox and history. Skip this and letters work just as they do now. Names stay on this device.</p>
+            <ul class="kidlist" id="g-kidlist"></ul>
+            <form class="kid-add" id="kid-add" novalidate>
+              <label for="kid-new">Add a child</label>
+              <div class="kid-add-row">
+                <input id="kid-new" type="text" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="first name">
+                <button class="btn btn-gold" type="submit">Add</button>
+              </div>
+            </form>
+            <p class="saved" id="g-kids-msg" role="status" aria-live="polite"></p>
+          </section>
+
           <section class="panel">
             <h3>What Santa knows</h3>
             <p>Santa will slip one or two of these into his reply as things he simply knows. Good ones: a new skill, a kind thing they did, a pet, a sibling, something they are nervous about.</p>
@@ -429,12 +458,14 @@
           <section class="panel">
             <h3>Wish list keeper</h3>
             <p>Every wish Santa has read, newest first.</p>
+            <div class="chips kidfilter" id="g-kidfilter" role="group" aria-label="Show letters from" hidden></div>
             <ul class="wishes" id="g-wishes"></ul>
             <button class="btn btn-ghost" id="g-copy" type="button">Copy the wish list</button>
           </section>
 
           <section class="panel">
             <h3>Letters</h3>
+            <div class="chips kidfilter" id="g-kidfilter-2" role="group" aria-label="Show letters from" hidden></div>
             <ul class="gletters" id="g-letters"></ul>
           </section>
 
