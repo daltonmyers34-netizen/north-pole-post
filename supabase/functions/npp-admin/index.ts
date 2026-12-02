@@ -1,7 +1,7 @@
 // North Pole Quill: private admin dashboard API. Deploy with verify_jwt = false;
 // this function does its own authentication. The password is never stored, only a
 // salted PBKDF2 hash in Vault (npp_admin_password_hash). Sign in returns a
-// short-lived signed token that the page keeps in sessionStorage.
+// signed token (365 days) that the page keeps in localStorage.
 
 const ALLOWED_ORIGINS = [
   "http://localhost:8080",
@@ -21,7 +21,7 @@ const GLOBAL_DAILY_CAP = (() => {
   const n = Number(Deno.env.get("NPP_GLOBAL_DAILY_CAP"));
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 800;
 })();
-const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const TOKEN_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
 let cachedHash: { value: string; at: number } | null = null;
 

@@ -673,8 +673,25 @@ function windowFor(r) {
 }
 
 /* ---------------- network ---------------- */
-function getToken() { try { var t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); if (t && t.exp > Date.now() + 5000) return t.token; } catch (e) {} return ''; }
-function setToken(t, exp) { try { if (t) sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: t, exp: exp })); else sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+function readStoredToken(storage) {
+  try { var t = JSON.parse(storage.getItem(TOKEN_KEY) || 'null'); if (t && t.token && t.exp > Date.now() + 5000) return t; } catch (e) {}
+  return null;
+}
+function getToken() {
+  var t = readStoredToken(localStorage);
+  if (!t) {
+    t = readStoredToken(sessionStorage);
+    if (t) { setToken(t.token, t.exp); try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  }
+  return t ? t.token : '';
+}
+function setToken(t, exp) {
+  try {
+    if (t) localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: t, exp: exp }));
+    else localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+  } catch (e) {}
+}
 function post(body) {
   return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store' })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); });

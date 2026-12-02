@@ -8,6 +8,6 @@ verify_jwt = false
 [functions.npp-track]
 verify_jwt = false
 
-# Does its own authentication (password hash in Vault, signed short-lived token).
+# Does its own authentication (password hash in Vault, signed 365-day token).
 [functions.npp-admin]
 verify_jwt = false
