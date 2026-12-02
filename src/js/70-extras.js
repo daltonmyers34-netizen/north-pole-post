@@ -179,7 +179,24 @@ function openMailbox() {
 }
 
 /* ----- grown-ups ----- */
+/* One line adds a friend. Shown only after the grown-up gate, never on a child's screen. */
+const FRIENDS = [
+  { name: 'Shelf & Sage', text: 'Free Letter to Santa printable', href: 'https://shelfandsage.com/letter-to-santa-printable' },
+];
 let gateAnswer = 0, grownFocus = null;
+function renderFriends() {
+  const box = $('#g-friends'), list = $('#g-friends-list');
+  if (!box || !list) return;
+  list.textContent = '';
+  const friends = FRIENDS.filter((f) => f && f.name && /^https?:\/\//i.test(f.href || ''));
+  box.hidden = !friends.length;
+  for (const f of friends) {
+    list.append(el('li', null, [
+      el('a', { href: f.href, target: '_blank', rel: 'noopener', text: f.name }),
+      f.text ? el('span', { text: f.text }) : null,
+    ]));
+  }
+}
 function openGrown(opts) {
   if (opts && opts.focus) grownFocus = opts.focus;
   Track.ev('grown_opened');
@@ -221,6 +238,7 @@ function syncSettings() {
 }
 function renderGrown() {
   $('#gate').hidden = true; $('#grown').hidden = false;
+  renderFriends();
   let seen = false; for (const l of S.letters) if (l.reply && /^heads up/i.test(l.reply.note || '') && !l.noteSeen) { l.noteSeen = true; seen = true; } if (seen) { saveLetters(); updateHeadsUp(); }
   $('#g-notes').value = S.notes; $('#g-avoid').value = S.avoid; syncSettings();
   const wl = $('#g-wishes'); wl.textContent = '';

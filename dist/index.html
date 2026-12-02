@@ -393,6 +393,11 @@ p { margin: 0; }
 .gletters .gl-tx { font-size: .92rem; color: var(--snow-dim); font-style: italic; }
 .gletters .gl-actions { display: flex; gap: 4px 16px; flex-wrap: wrap; }
 .gletters .linkbtn { padding: 6px 0; }
+.friends { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.friends li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 14px; min-height: var(--tap); padding: 4px 0; border-bottom: 1px solid rgba(238,243,255,.12); }
+.friends li:last-child { border-bottom: 0; }
+.friends a { font-weight: 800; text-underline-offset: 3px; }
+.friends span { color: var(--snow-dim); font-size: .92rem; }
 .empty { color: var(--snow-dim); }
 .setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 6px 0; font-weight: 700; }
 
@@ -1021,6 +1026,12 @@ body.tour-open { overscroll-behavior: none; }
             <h3 id="share-title">Know another family?</h3>
             <p>North Pole Quill is free for every child. If a friend, a classmate's parent, or a grandparent would enjoy it, send them the link.</p>
             <p><button type="button" class="btn btn-gold" id="btn-share">Share North Pole Quill</button> <span id="share-msg" class="saved" role="status"></span></p>
+          </section>
+
+          <section class="panel" id="g-friends" hidden aria-labelledby="friends-title">
+            <h3 id="friends-title">Friends of the North Pole</h3>
+            <p>Kind folks who helped spread the word.</p>
+            <ul class="friends" id="g-friends-list"></ul>
           </section>
 
           <section class="panel">
@@ -3854,7 +3865,24 @@ function openMailbox() {
 }
 
 /* ----- grown-ups ----- */
+/* One line adds a friend. Shown only after the grown-up gate, never on a child's screen. */
+const FRIENDS = [
+  { name: 'Shelf & Sage', text: 'Free Letter to Santa printable', href: 'https://shelfandsage.com/letter-to-santa-printable' },
+];
 let gateAnswer = 0, grownFocus = null;
+function renderFriends() {
+  const box = $('#g-friends'), list = $('#g-friends-list');
+  if (!box || !list) return;
+  list.textContent = '';
+  const friends = FRIENDS.filter((f) => f && f.name && /^https?:\/\//i.test(f.href || ''));
+  box.hidden = !friends.length;
+  for (const f of friends) {
+    list.append(el('li', null, [
+      el('a', { href: f.href, target: '_blank', rel: 'noopener', text: f.name }),
+      f.text ? el('span', { text: f.text }) : null,
+    ]));
+  }
+}
 function openGrown(opts) {
   if (opts && opts.focus) grownFocus = opts.focus;
   Track.ev('grown_opened');
@@ -3896,6 +3924,7 @@ function syncSettings() {
 }
 function renderGrown() {
   $('#gate').hidden = true; $('#grown').hidden = false;
+  renderFriends();
   let seen = false; for (const l of S.letters) if (l.reply && /^heads up/i.test(l.reply.note || '') && !l.noteSeen) { l.noteSeen = true; seen = true; } if (seen) { saveLetters(); updateHeadsUp(); }
   $('#g-notes').value = S.notes; $('#g-avoid').value = S.avoid; syncSettings();
   const wl = $('#g-wishes'); wl.textContent = '';
