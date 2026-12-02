@@ -17,6 +17,10 @@ const MONTHLY_CAP_USD = (() => {
   const n = Number(Deno.env.get("NPP_MONTHLY_CAP_USD"));
   return Number.isFinite(n) && n >= 0 && Deno.env.get("NPP_MONTHLY_CAP_USD") ? n : 50;
 })();
+const GLOBAL_DAILY_CAP = (() => {
+  const n = Number(Deno.env.get("NPP_GLOBAL_DAILY_CAP"));
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 800;
+})();
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 
 let cachedHash: { value: string; at: number } | null = null;
@@ -146,5 +150,22 @@ Deno.serve(async (req) => {
     return json({ ok: true, cap_usd: MONTHLY_CAP_USD, stats: r.data }, 200, c);
   }
 
+  if (body.action === "data") {
+    if (!(await tokenOk(body.token, record))) return json({ code: "session_expired" }, 401, c);
+    const from = parseTime(body.from), to = parseTime(body.to);
+    if (from === undefined || to === undefined) return json({ code: "bad_request" }, 400, c);
+    const r = await rpc("npp_admin_data", { p_from: from, p_to: to, p_limit: 60000 });
+    if (!r.ok || !r.data || typeof r.data !== "object") return json({ code: "error" }, 502, c);
+    return json({ ok: true, cap_usd: MONTHLY_CAP_USD, daily_cap: GLOBAL_DAILY_CAP, data: r.data }, 200, c);
+  }
+
   return json({ code: "bad_request" }, 400, c);
 });
+
+// null means open-ended. Accepts epoch milliseconds within a sane window.
+function parseTime(v: unknown): string | null | undefined {
+  if (v === null || v === undefined) return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < Date.UTC(2025, 0, 1) || n > Date.now() + 2 * 86400000) return undefined;
+  return new Date(n).toISOString();
+}
