@@ -125,12 +125,16 @@ function consentOk() {
 }
 
 /* Capabilities. Tests may set window.__nppCaps before boot. Otherwise the page talks to SANTA_CONFIG. */
-function capFail(code, message, text) {
+function capFail(code, message, text, why) {
   const err = new Error(message || code);
   err.code = code;
   if (text) err.text = text;
+  if (why) err.why = String(why).toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 24); // a coarse reason, never text
   return err;
 }
+// How long the browser waits for Santa's helper before giving up. The server retries and has its own limits.
+const CLIENT_START_MS = 45000; // until the helper starts answering
+const CLIENT_IDLE_MS = 40000; // silence in the middle of an answer
 function sampleKind(prompt) {
   const p = String(prompt || '');
   if (/pen doodle/.test(p)) return 'doodle';
@@ -160,47 +164,60 @@ function makeSample() {
       // Legacy anon keys are JWTs. New publishable keys are not, and must not be sent as Bearer.
       if (key.split('.').length === 3) headers.Authorization = 'Bearer ' + key;
     }
-    let res;
+    // One controller joins the caller's signal and our own timers.
+    const ctl = new AbortController();
+    let timedOut = false, timer = null;
+    const arm = (ms) => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctl.abort(); }, ms); };
+    if (opts.signal) { if (opts.signal.aborted) ctl.abort(); else opts.signal.addEventListener('abort', () => ctl.abort(), { once: true }); }
+    let text = '';
+    const lost = (e) => {
+      if (timedOut) return capFail('error', 'timeout', text, 'client_timeout');
+      if (e && e.name === 'AbortError') return e;
+      return capFail('error', 'network', text, navigator.onLine === false ? 'offline' : 'network');
+    };
+    arm(CLIENT_START_MS);
     try {
-      res = await fetch(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ prompt: String(prompt || ''), modelTier: opts.modelTier === 'default' ? 'default' : 'quick', images, kind: sampleKind(prompt) }),
-        signal: opts.signal,
-      });
-    } catch (e) {
-      if (e && e.name === 'AbortError') throw e;
-      throw capFail('error');
-    }
-    const ctype = res.headers.get('content-type') || '';
-    if (!res.ok && ctype.indexOf('text/event-stream') === -1) {
-      let code = res.status === 429 ? 'rate_limited' : 'error';
-      try { const j = await res.json(); if (j && j.code) code = j.code; } catch (e2) {}
-      throw capFail(code);
-    }
-    if (!res.ok || !res.body || !res.body.getReader) throw capFail(res.status === 429 ? 'rate_limited' : 'error');
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    let buf = '', text = '', truncated = false, finished = false;
-    while (true) {
-      const step = await reader.read();
-      if (step.done) break;
-      buf += dec.decode(step.value, { stream: true });
-      let idx;
-      while ((idx = buf.indexOf('\n\n')) >= 0) {
-        const block = buf.slice(0, idx); buf = buf.slice(idx + 2);
-        const dataLine = block.split('\n').filter((l) => l.indexOf('data:') === 0).map((l) => l.slice(5).trim()).join('\n');
-        if (!dataLine) continue;
-        let data;
-        try { data = JSON.parse(dataLine); } catch (e3) { continue; }
-        if (data.error) throw capFail(data.code || 'error', data.code, data.wipe ? '' : text);
-        if (data.delta) { text += data.delta; if (opts.onText) opts.onText({ text }); }
-        if (data.done) { truncated = !!data.truncated; finished = true; }
+      let res;
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ prompt: String(prompt || ''), modelTier: opts.modelTier === 'default' ? 'default' : 'quick', images, kind: sampleKind(prompt) }),
+          signal: ctl.signal,
+        });
+      } catch (e) { throw lost(e); }
+      const ctype = res.headers.get('content-type') || '';
+      if (!res.ok && ctype.indexOf('text/event-stream') === -1) {
+        let code = res.status === 429 ? 'rate_limited' : 'error', why = res.status === 429 ? 'limit' : res.status >= 500 ? 'upstream' : '';
+        try { const j = await res.json(); if (j && j.code) code = j.code; if (j && j.why) why = j.why; } catch (e2) {}
+        throw capFail(code, code, '', why);
       }
-    }
-    // A stream that ends without a done event was cut off on the way here.
-    if (!finished) { if (!text) throw capFail('error'); truncated = true; }
-    return { text, truncated };
+      if (!res.ok || !res.body || !res.body.getReader) throw capFail(res.status === 429 ? 'rate_limited' : 'error', 'bad response', '', res.status === 429 ? 'limit' : 'upstream');
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '', truncated = false, finished = false;
+      while (true) {
+        let step;
+        try { step = await reader.read(); } catch (e) { throw lost(e); }
+        arm(CLIENT_IDLE_MS);
+        if (step.done) break;
+        buf += dec.decode(step.value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, idx); buf = buf.slice(idx + 2);
+          const dataLine = block.split('\n').filter((l) => l.indexOf('data:') === 0).map((l) => l.slice(5).trim()).join('\n');
+          if (!dataLine) continue;
+          let data;
+          try { data = JSON.parse(dataLine); } catch (e3) { continue; }
+          if (data.error) throw capFail(data.code || 'error', data.code, data.wipe ? '' : text, data.why);
+          if (data.delta) { text += data.delta; if (opts.onText) opts.onText({ text }); }
+          if (data.done) { truncated = !!data.truncated; finished = true; }
+        }
+      }
+      // A stream that ends without a done event was cut off on the way here.
+      if (!finished) { if (!text) throw capFail('error', 'cut off', '', 'network'); truncated = true; }
+      return { text, truncated };
+    } finally { clearTimeout(timer); }
   }
   sample.limits = async () => ({ images: { maxCount: 1, maxInputBytes: 1500000, mediaTypes: ['image/jpeg'] } });
   return sample;

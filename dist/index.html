@@ -1349,12 +1349,16 @@ function consentOk() {
 }
 
 /* Capabilities. Tests may set window.__nppCaps before boot. Otherwise the page talks to SANTA_CONFIG. */
-function capFail(code, message, text) {
+function capFail(code, message, text, why) {
   const err = new Error(message || code);
   err.code = code;
   if (text) err.text = text;
+  if (why) err.why = String(why).toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 24); // a coarse reason, never text
   return err;
 }
+// How long the browser waits for Santa's helper before giving up. The server retries and has its own limits.
+const CLIENT_START_MS = 45000; // until the helper starts answering
+const CLIENT_IDLE_MS = 40000; // silence in the middle of an answer
 function sampleKind(prompt) {
   const p = String(prompt || '');
   if (/pen doodle/.test(p)) return 'doodle';
@@ -1384,47 +1388,60 @@ function makeSample() {
       // Legacy anon keys are JWTs. New publishable keys are not, and must not be sent as Bearer.
       if (key.split('.').length === 3) headers.Authorization = 'Bearer ' + key;
     }
-    let res;
+    // One controller joins the caller's signal and our own timers.
+    const ctl = new AbortController();
+    let timedOut = false, timer = null;
+    const arm = (ms) => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctl.abort(); }, ms); };
+    if (opts.signal) { if (opts.signal.aborted) ctl.abort(); else opts.signal.addEventListener('abort', () => ctl.abort(), { once: true }); }
+    let text = '';
+    const lost = (e) => {
+      if (timedOut) return capFail('error', 'timeout', text, 'client_timeout');
+      if (e && e.name === 'AbortError') return e;
+      return capFail('error', 'network', text, navigator.onLine === false ? 'offline' : 'network');
+    };
+    arm(CLIENT_START_MS);
     try {
-      res = await fetch(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ prompt: String(prompt || ''), modelTier: opts.modelTier === 'default' ? 'default' : 'quick', images, kind: sampleKind(prompt) }),
-        signal: opts.signal,
-      });
-    } catch (e) {
-      if (e && e.name === 'AbortError') throw e;
-      throw capFail('error');
-    }
-    const ctype = res.headers.get('content-type') || '';
-    if (!res.ok && ctype.indexOf('text/event-stream') === -1) {
-      let code = res.status === 429 ? 'rate_limited' : 'error';
-      try { const j = await res.json(); if (j && j.code) code = j.code; } catch (e2) {}
-      throw capFail(code);
-    }
-    if (!res.ok || !res.body || !res.body.getReader) throw capFail(res.status === 429 ? 'rate_limited' : 'error');
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    let buf = '', text = '', truncated = false, finished = false;
-    while (true) {
-      const step = await reader.read();
-      if (step.done) break;
-      buf += dec.decode(step.value, { stream: true });
-      let idx;
-      while ((idx = buf.indexOf('\n\n')) >= 0) {
-        const block = buf.slice(0, idx); buf = buf.slice(idx + 2);
-        const dataLine = block.split('\n').filter((l) => l.indexOf('data:') === 0).map((l) => l.slice(5).trim()).join('\n');
-        if (!dataLine) continue;
-        let data;
-        try { data = JSON.parse(dataLine); } catch (e3) { continue; }
-        if (data.error) throw capFail(data.code || 'error', data.code, data.wipe ? '' : text);
-        if (data.delta) { text += data.delta; if (opts.onText) opts.onText({ text }); }
-        if (data.done) { truncated = !!data.truncated; finished = true; }
+      let res;
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ prompt: String(prompt || ''), modelTier: opts.modelTier === 'default' ? 'default' : 'quick', images, kind: sampleKind(prompt) }),
+          signal: ctl.signal,
+        });
+      } catch (e) { throw lost(e); }
+      const ctype = res.headers.get('content-type') || '';
+      if (!res.ok && ctype.indexOf('text/event-stream') === -1) {
+        let code = res.status === 429 ? 'rate_limited' : 'error', why = res.status === 429 ? 'limit' : res.status >= 500 ? 'upstream' : '';
+        try { const j = await res.json(); if (j && j.code) code = j.code; if (j && j.why) why = j.why; } catch (e2) {}
+        throw capFail(code, code, '', why);
       }
-    }
-    // A stream that ends without a done event was cut off on the way here.
-    if (!finished) { if (!text) throw capFail('error'); truncated = true; }
-    return { text, truncated };
+      if (!res.ok || !res.body || !res.body.getReader) throw capFail(res.status === 429 ? 'rate_limited' : 'error', 'bad response', '', res.status === 429 ? 'limit' : 'upstream');
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '', truncated = false, finished = false;
+      while (true) {
+        let step;
+        try { step = await reader.read(); } catch (e) { throw lost(e); }
+        arm(CLIENT_IDLE_MS);
+        if (step.done) break;
+        buf += dec.decode(step.value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, idx); buf = buf.slice(idx + 2);
+          const dataLine = block.split('\n').filter((l) => l.indexOf('data:') === 0).map((l) => l.slice(5).trim()).join('\n');
+          if (!dataLine) continue;
+          let data;
+          try { data = JSON.parse(dataLine); } catch (e3) { continue; }
+          if (data.error) throw capFail(data.code || 'error', data.code, data.wipe ? '' : text, data.why);
+          if (data.delta) { text += data.delta; if (opts.onText) opts.onText({ text }); }
+          if (data.done) { truncated = !!data.truncated; finished = true; }
+        }
+      }
+      // A stream that ends without a done event was cut off on the way here.
+      if (!finished) { if (!text) throw capFail('error', 'cut off', '', 'network'); truncated = true; }
+      return { text, truncated };
+    } finally { clearTimeout(timer); }
   }
   sample.limits = async () => ({ images: { maxCount: 1, maxInputBytes: 1500000, mediaTypes: ['image/jpeg'] } });
   return sample;
@@ -2775,7 +2792,7 @@ Output only SVG path data: between 5 and 14 lines, and each line is one path "d"
     } catch (e) { return null; }
   }
 
-  function standby(letter, why) {
+  function standby(letter, why, detail) {
     const name = (letter.from || '').trim();
     const m = /(?:want|would like|wish for|asking for|hope for|hoping for|love)\s+(?:to have |to get )?((?:an? |some |the |my own |my very own )?[^.,!?\n]{2,36})/i.exec(letter.text || '');
     const wish = m ? m[1].trim().toLowerCase() : '';
@@ -2788,7 +2805,7 @@ The reindeer are practicing their takeoffs, the elves are painting toy trains, a
 Keep being kind, and get plenty of sleep before the big night.
 
 With love and jingle bells,`;
-    return { name, age: '', wishes: wish ? [wish] : [], saw: '', transcript: letter.text || '', draw: 'a little present', letter: body, ps: 'Rudolph says hello, and his nose is extra shiny today.', missions: ['Share something with someone today', 'Help tidy up without being asked', 'Say thank you to someone who helps you'], title: 'Keeper of Kind Deeds', note: '', standby: why || 'offline' };
+    return { name, age: '', wishes: wish ? [wish] : [], saw: '', transcript: letter.text || '', draw: 'a little present', letter: body, ps: 'Rudolph says hello, and his nose is extra shiny today.', missions: ['Share something with someone today', 'Help tidy up without being asked', 'Say thank you to someone who helps you'], title: 'Keeper of Kind Deeds', note: '', standby: why || 'offline', standbyWhy: detail || '' };
   }
 
   /* Write the reply. Hooks fire as parts arrive so the page can start inking before the answer is complete. */
@@ -2798,12 +2815,12 @@ With love and jingle bells,`;
       ...santaKnows(letter),
       prev: S.letters.filter((l) => l.reply && !l.welcome && l.id !== letter.id && sameWriter(l, letter.kidId)).slice(-2).map((l) => ({ date: new Date(l.ts).toDateString(), wishes: (l.reply.wishes || []).join(', '), done: (l.reply.missions || []).filter((_, i) => l.done && l.done[i]).join('; '), santa: (l.reply.letter || '').replace(/\s+/g, ' ').slice(0, 260) })),
     };
-    const fail = (why) => { const r = standby(letter, why); if (hooks.onRead) hooks.onRead(r); if (hooks.onLetter) hooks.onLetter(r.letter); if (hooks.onLetterEnd) hooks.onLetterEnd(); r.doodleP = Promise.resolve(null); return r; };
-    if (!sample) return fail('offline');
+    const fail = (why, detail) => { const r = standby(letter, why, detail); if (hooks.onRead) hooks.onRead(r); if (hooks.onLetter) hooks.onLetter(r.letter); if (hooks.onLetterEnd) hooks.onLetterEnd(); r.doodleP = Promise.resolve(null); return r; };
+    if (!sample) return fail('offline', 'offline');
     const opts = { cache: false };
     if (letter.image) {
       let lim = null; try { lim = await sample.limits(); } catch (e) {}
-      if (!lim || !lim.images) { if (!letter.text) return fail('images'); } else opts.images = [letter.image];
+      if (!lim || !lim.images) { if (!letter.text) return fail('images', 'images'); } else opts.images = [letter.image];
     }
     const tier = S.settings.tier === 'auto' ? (opts.images ? 'default' : 'quick') : S.settings.tier;
     opts.modelTier = tier;
@@ -2824,16 +2841,27 @@ With love and jingle bells,`;
     };
     opts.onText = ({ text }) => { try { feed(text, false); } catch (e) { console.error(e); } };
     if (hooks.signal) opts.signal = hooks.signal;
-    let full;
-    try { full = (await sample(prompt(letter, ctx), opts)).text; }
-    catch (e) {
-      if (e && e.text && sent > 30) full = e.text; // keep an interrupted letter rather than starting over
-      else if (sent > 0) { if (!letterDone && hooks.onLetterEnd) hooks.onLetterEnd(); const r = standby(letter, (e && e.code) || 'error'); r.partial = true; r.doodleP = Promise.resolve(null); return r; }
-      else return fail((e && e.code) || 'error');
+    // One quiet second try when nothing reached the page: the helper was briefly busy, the connection blipped,
+    // or the reply came back without a letter in it. A child should not get a standby letter for a hiccup.
+    const retryable = (e) => !!e && e.code === 'error' && (!e.why || /^(overloaded|upstream|timeout|network)$/.test(e.why));
+    let full, attempt = 0, L = null;
+    for (;;) {
+      try { full = (await sample(prompt(letter, ctx), opts)).text; }
+      catch (e) {
+        if (e && e.text && sent > 30) full = e.text; // keep an interrupted letter rather than starting over
+        else if (sent > 0) { if (!letterDone && hooks.onLetterEnd) hooks.onLetterEnd(); const r = standby(letter, (e && e.code) || 'error', e && e.why); r.partial = true; r.doodleP = Promise.resolve(null); return r; }
+        else if (attempt === 0 && retryable(e) && !(hooks.signal && hooks.signal.aborted)) { attempt++; await new Promise((res) => setTimeout(res, 1200)); continue; }
+        else return fail((e && e.code) || 'error', (e && e.why) || '');
+      }
+      feed(full, true);
+      L = section(full, 'LETTER');
+      if ((!L || clean(L.body).length < 20) && sent === 0) {
+        if (/^\s*REFUSED\b/i.test(full)) return fail('refused', 'safety');
+        if (attempt === 0) { attempt++; continue; }
+        return fail('format', 'format');
+      }
+      break;
     }
-    feed(full, true);
-    const L = section(full, 'LETTER');
-    if (!L || clean(L.body).length < 20) { if (sent === 0) return fail('format'); }
     const get = (n) => { const s = section(full, n); return s ? clean(s.body) : ''; };
     read = read || { name: letter.from || '', age: '', wishes: [], saw: '', transcript: '' };
     return {
@@ -2869,6 +2897,7 @@ const WAIT_LINES = [
   () => 'The quill is being sharpened.',
   () => 'An elf is fetching the very best paper.',
 ];
+const STILL_WRITING = 'Santa\'s quill is still writing… thank you for waiting.';
 const WELCOME = {
   letter: `Hello, my friend,
 
@@ -3154,7 +3183,7 @@ async function ceremony(letter) {
   await sleep(fast ? 50 : 1500); if (!alive()) return;
   step(2); title.textContent = 'At the North Pole';
   let wi = 0; line.textContent = WAIT_LINES[0](elf);
-  const waitTimer = setInterval(() => { if (!alive()) return clearInterval(waitTimer); wi++; line.textContent = WAIT_LINES[wi % WAIT_LINES.length](elf); Sound.chime(wi); }, 3400);
+  const waitTimer = setInterval(() => { if (!alive()) return clearInterval(waitTimer); wi++; line.textContent = wi >= 8 ? STILL_WRITING : WAIT_LINES[wi % WAIT_LINES.length](elf); Sound.chime(wi); }, 3400);
   $('#spotted').hidden = false; $('#spotted-img').src = letter.thumb || ''; $('#scan').classList.add('scanning'); $('#spotted-saw').textContent = 'Reading every word...';
   const read = await gotRead; if (!alive()) return clearInterval(waitTimer);
   await sleep(fast ? 20 : 900); if (!alive()) return clearInterval(waitTimer);
@@ -3168,7 +3197,8 @@ async function ceremony(letter) {
   step(3); title.textContent = letter.voice === 'elf' ? 'The quill is ready' : 'On Santa\'s desk';
   line.textContent = letter.voice === 'elf' ? `Elf ${elf.split(' ')[0]} is dipping the quill.` : 'Santa is dipping his quill in the ink.';
   Scene.flySleigh({ d: 4.2, y0: 10, scale: 1.05 });
-  await gotText; clearInterval(waitTimer); if (!alive()) return;
+  const slowTimer = setTimeout(() => { if (alive()) line.textContent = STILL_WRITING; }, 7000);
+  await gotText; clearInterval(waitTimer); clearTimeout(slowTimer); if (!alive()) return;
   await sleep(fast ? 50 : 900); if (!alive()) return;
   route.forEach((li) => { li.className = 'done'; });
   if (sleighEl) sleighEl.style.left = '78%';
@@ -3250,7 +3280,7 @@ function replyDone(my) {
   $('#sorted-by').textContent = letter.welcome ? 'Sealed and sent from North Pole Quill.' : letter.voice === 'elf' ? `Written by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed and sent from North Pole Quill.` : `Sorted by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed and sent from North Pole Quill.`;
   $('#letter-sr').textContent = `${reply.letter} Santa Claus. ${reply.ps ? 'P.S. ' + reply.ps : ''}`;
   const first = my.live || !letter.read;
-  if (my.live && !letter.welcome) Track.ev('reply_shown', { mode: letter.mode, st: typeof reply.standby === 'string' ? Track.token(reply.standby) : 'ok' });
+  if (my.live && !letter.welcome) Track.ev('reply_shown', { mode: letter.mode, st: typeof reply.standby === 'string' ? Track.token(reply.standby) : 'ok', why: reply.standbyWhy ? Track.token(reply.standbyWhy) : undefined });
   setTimeout(() => { $('#reply-seal').classList.add('on'); if (first && !reduceMotion()) { Sound.thud(); const r = $('#reply-seal').getBoundingClientRect(); FX.burst(r.left + 39, r.top + 39, 18, { colors: ['#c5372c', '#f4c463', '#fff'] }); } }, 150);
   if (!letter.read) { letter.read = true; saveLetters(); Sound.bells(5); }
   updateMailBadge();
@@ -3261,7 +3291,8 @@ function replyDone(my) {
   $('#btn-yours').hidden = !letter.thumb;
   $('#btn-style').textContent = my.hand === 'print' ? 'Switch to fancy writing' : 'Switch to easy-read writing';
   const why = { not_granted: 'Santa\'s helper is not switched on for this website yet', rate_limited: 'Santa\'s helper has reached its limit for now', image_rejected: 'the picture could not be read (try a different or smaller photo)', images: 'pictures cannot be read right now', session_expired: 'the connection to Santa\'s helper expired', refused: 'the helper declined to answer this letter' }[reply.standby] || 'Santa\'s helper could not be reached';
-  $('#standby-note').textContent = `Note for grown-ups: ${why}, so this is a standby letter that does not answer the details. Use Ask Santa again to retry.`;
+  const why2 = { overloaded: 'Santa\'s helper is very busy right now', timeout: 'Santa\'s helper took too long to answer', client_timeout: 'Santa\'s helper took too long to answer', network: 'the connection to Santa\'s helper dropped', offline: 'this device looks offline', format: 'the reply came back unreadable' }[reply.standbyWhy];
+  $('#standby-note').textContent = `Note for grown-ups: ${why2 || why}, so this is a standby letter that does not answer the details. Use Ask Santa again to retry.`;
   $('#standby-note').hidden = !reply.standby; $('#btn-retry').hidden = !reply.standby;
   renderMissions(letter); checkStamps(); syncAsk(letter);
   if (my.live && !reduceMotion()) { Scene.flySleigh(); setTimeout(() => Sound.hohoho(), 500); }

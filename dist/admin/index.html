@@ -241,6 +241,11 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .light.info .dot { background: var(--sky); box-shadow: 0 0 12px var(--sky); }
 .light b { font-weight: 800; display: block; font-size: .92rem; }
 .light small { color: var(--snow-faint); font-size: .76rem; display: block; line-height: 1.3; }
+.rchips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.rchip { display: inline-flex; gap: 6px; align-items: baseline; font-size: .72rem; line-height: 1; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid var(--line); color: var(--snow); }
+.rchip b { display: inline; font-size: .74rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rchip.good { border-color: rgba(111,232,196,.45); color: #8ff0d2; }
+.rchip.dim { color: var(--snow-faint); border-style: dashed; }
 .light .v { font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* ---------- feed ---------- */
@@ -769,8 +774,32 @@ function bucketsFor(from, to) {
   return { hourly: hourly, keys: keys };
 }
 
+/* Why a standby letter was shown. The browser sends a coarse st (code) and why (reason) token, never text. */
+var WHY = {
+  client_timeout: ['Browser gave up', 'The page waited too long for Santa\'s helper and stopped waiting.'],
+  timeout: ['AI timeout', 'The server stopped waiting for the AI to answer.'],
+  overloaded: ['AI overloaded (529)', 'Anthropic said it was too busy, even after retries.'],
+  upstream: ['AI server error', 'Anthropic returned a server error, even after retries.'],
+  ratelimit: ['Rate limit (429)', 'A per-family limit, the daily capacity, or an Anthropic rate limit.'],
+  budget: ['Monthly cap', 'The monthly AI budget was reached.'],
+  network: ['Network / offline', 'The device lost its connection to Santa\'s helper.'],
+  format: ['Unreadable reply', 'The AI answered, but the reply had no usable letter in it (for example, it was cut short).'],
+  safety: ['Safety declined', 'The safety check or the AI declined to answer this letter.'],
+  other: ['Other error', 'Anything else, including older standby letters that did not record a reason.']
+};
+function whyCat(st, why) {
+  switch (why) {
+    case 'client_timeout': return 'client_timeout'; case 'timeout': return 'timeout'; case 'overloaded': return 'overloaded'; case 'upstream': return 'upstream';
+    case 'ai_limit': case 'limit': return 'ratelimit'; case 'budget': return 'budget'; case 'network': case 'offline': return 'network'; case 'format': return 'format'; case 'safety': return 'safety';
+  }
+  if (st === 'format') return 'format';
+  if (st === 'rate_limited') return 'ratelimit';
+  if (st === 'offline') return 'network';
+  if (st === 'refused') return 'safety';
+  return 'other';
+}
 function analyze(events, sess, daily, from, to) {
-  var M = { from: from, to: to, counts: {}, sessions: {}, visitors: 0, standby: 0, donate: { stripe: 0, venmo: 0 }, hint: { shown: 0, click: 0 }, modes: {}, heat: { visitors: [], letters: [] }, feat: {}, events: [], server: {}, cost: 0 };
+  var M = { from: from, to: to, counts: {}, sessions: {}, visitors: 0, standby: 0, why: {}, donate: { stripe: 0, venmo: 0 }, hint: { shown: 0, click: 0 }, modes: {}, heat: { visitors: [], letters: [] }, feat: {}, events: [], server: {}, cost: 0 };
   for (var w = 0; w < 7; w++) { M.heat.visitors.push(new Array(24).fill(0)); M.heat.letters.push(new Array(24).fill(0)); }
   var B = bucketsFor(from, to); M.buckets = B; var idx = {};
   B.keys.forEach(function (k, i) { idx[k.key] = i; k.v = { visitors: 0, letters: 0, pictures: 0, replies: 0, keepsakes: 0, shares: 0, donates: 0, started: 0, processed: 0, limited: 0, blocks: 0, errors: 0, cost: 0 }; });
@@ -786,7 +815,7 @@ function analyze(events, sess, daily, from, to) {
     if (n === 'page_view') { M.visitors++; M.heat.visitors[E.wd][E.h]++; if (b) b.visitors++; }
     else if (n === 'letter_sent') { M.heat.letters[E.wd][E.h]++; var md = p.mode || 'type'; M.modes[md] = (M.modes[md] || 0) + 1; if (b) b.letters++; }
     else if (n === 'picture_drawn' || n === 'photo_chosen') { if (b) b.pictures++; }
-    else if (n === 'reply_shown') { if (b) b.replies++; if (p.st && p.st !== 'ok') M.standby++; }
+    else if (n === 'reply_shown') { if (b) b.replies++; if (p.st && p.st !== 'ok') { M.standby++; var wc = whyCat(p.st, p.why); M.why[wc] = (M.why[wc] || 0) + 1; } }
     else if (n === 'keepsake_saved') { if (b) b.keepsakes++; }
     else if (n === 'share_click') { if (b) b.shares++; }
     else if (n === 'letter_started') { if (b) b.started++; }
@@ -1137,15 +1166,20 @@ function renderMoney() {
 function renderHealth() {
   var M = S.cur, d = S.resp.data, host = $('#lights'); host.textContent = '';
   var cap = Number(S.resp.cap_usd) || 50, pj = projection(), dc = Number(S.resp.daily_cap) || 800, gt = Number(d.global_today) || 0;
-  var add = function (lvl, title, small, v) { var row = el('div', 'light ' + lvl); row.appendChild(el('span', 'dot')); var t = el('div'); t.appendChild(el('b', null, title)); t.appendChild(el('small', null, small)); row.appendChild(t); row.appendChild(el('span', 'v', v)); row.setAttribute('aria-label', ({ ok: 'Good', warn: 'Watch', bad: 'Problem', info: 'Info' })[lvl] + ': ' + title + ', ' + v); host.appendChild(row); };
+  var add = function (lvl, title, small, v, chips) { var row = el('div', 'light ' + lvl); row.appendChild(el('span', 'dot')); var t = el('div'); t.appendChild(el('b', null, title)); t.appendChild(el('small', null, small)); if (chips && chips.length) { var cw = el('div', 'rchips'); chips.forEach(function (c) { var ch = el('span', 'rchip' + (c.cls ? ' ' + c.cls : '')); ch.appendChild(document.createTextNode(c.label + ' ')); ch.appendChild(el('b', null, fmt(c.n))); if (c.title) ch.title = c.title; cw.appendChild(ch); }); t.appendChild(cw); } row.appendChild(t); row.appendChild(el('span', 'v', v)); row.setAttribute('aria-label', ({ ok: 'Good', warn: 'Watch', bad: 'Problem', info: 'Info' })[lvl] + ': ' + title + ', ' + v); host.appendChild(row); };
   var rep = M.replies, sb = M.standby;
-  add(!rep || sb === 0 ? 'ok' : sb / rep < .1 ? 'warn' : 'bad', 'Real replies', sb ? plural(sb, 'standby letter') + ' (helper busy or unreachable)' : 'Every reply came from Santa\'s helper', rep ? pct(rep - sb, rep) : '–');
+  var wchips = Object.keys(M.why || {}).sort(function (a, b) { return M.why[b] - M.why[a]; }).map(function (k) { var w = WHY[k] || WHY.other; return { label: w[0], n: M.why[k], title: w[1] }; });
+  var saved = M.srv('retry_saved'); if (saved) wchips.push({ label: 'Rescued by a retry', n: saved, cls: 'good', title: 'Letters that hit a hiccup but were saved by the automatic retry, so no standby letter was needed.' });
+  add(!rep || sb === 0 ? 'ok' : sb / rep < .1 ? 'warn' : 'bad', 'Real replies', sb ? plural(sb, 'standby letter') + ' (reasons below)' : 'Every reply came from Santa\'s helper', rep ? pct(rep - sb, rep) : '–', wchips);
   var lim = M.srv('rate_limited') + M.srv('budget_stop');
   add(lim ? 'warn' : 'ok', 'Limits hit', lim ? 'Per-family or budget limits paused ' + plural(lim, 'reply', 'replies') : 'No one was turned away', fmt(lim));
   var err = M.srv('upstream_error') + M.srv('model_refused'), proc = M.srv('req_letter') + M.srv('req_doodle') + M.srv('req_pps');
   add(!err ? 'ok' : proc && err / proc < .05 ? 'warn' : 'bad', 'AI errors', err ? 'Anthropic errors or refusals' : 'The AI answered every call', fmt(err));
   var blk = M.srv('mod_block');
-  add(blk && M.srv('req_letter') && blk / M.srv('req_letter') > .1 ? 'warn' : 'info', 'Safety check', blk ? plural(blk, 'letter') + ' gently declined' : 'Nothing needed blocking', fmt(blk));
+  var SAFE = [['mod_adult', 'Adult content', 'Sexual or grown-up content.'], ['mod_harm', 'Harm, weapons or drugs', 'A request to hurt someone, or weapon or drug instructions.'], ['mod_rules', 'Rule-breaking attempt', 'An attempt to make Santa ignore his rules or reveal secrets.'], ['mod_other', 'Other', 'Declined for another reason.']];
+  var schips = [], known = 0; SAFE.forEach(function (x) { var n = M.srv(x[0]); known += n; if (n) schips.push({ label: x[1], n: n, title: x[2] }); });
+  if (blk > known) schips.push({ label: 'Reason not recorded', n: blk - known, cls: 'dim', title: 'Declined before reasons were tracked.' });
+  add(blk && M.srv('req_letter') && blk / M.srv('req_letter') > .1 ? 'warn' : 'info', 'Safety check', blk ? plural(blk, 'letter') + ' gently declined' : 'Nothing needed blocking', fmt(blk), schips);
   add(gt / dc < .6 ? 'ok' : gt / dc < .9 ? 'warn' : 'bad', 'Daily capacity', fmt(gt) + ' of ' + fmt(dc) + ' AI slots used today (resets 7 PM ET)', pct(dc - gt, dc) + ' free');
   add(pj.proj < cap * .8 ? 'ok' : pj.proj < cap ? 'warn' : 'bad', 'Monthly budget', 'On pace for ' + usd(pj.proj) + ' of ' + usd(cap, 0), usd(Math.max(0, cap - pj.used)) + ' left');
   var all = S.resp.data.events, lastT = all.length ? all[all.length - 1][0] : 0;

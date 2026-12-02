@@ -20,6 +20,7 @@ const WAIT_LINES = [
   () => 'The quill is being sharpened.',
   () => 'An elf is fetching the very best paper.',
 ];
+const STILL_WRITING = 'Santa\'s quill is still writing… thank you for waiting.';
 const WELCOME = {
   letter: `Hello, my friend,
 
@@ -305,7 +306,7 @@ async function ceremony(letter) {
   await sleep(fast ? 50 : 1500); if (!alive()) return;
   step(2); title.textContent = 'At the North Pole';
   let wi = 0; line.textContent = WAIT_LINES[0](elf);
-  const waitTimer = setInterval(() => { if (!alive()) return clearInterval(waitTimer); wi++; line.textContent = WAIT_LINES[wi % WAIT_LINES.length](elf); Sound.chime(wi); }, 3400);
+  const waitTimer = setInterval(() => { if (!alive()) return clearInterval(waitTimer); wi++; line.textContent = wi >= 8 ? STILL_WRITING : WAIT_LINES[wi % WAIT_LINES.length](elf); Sound.chime(wi); }, 3400);
   $('#spotted').hidden = false; $('#spotted-img').src = letter.thumb || ''; $('#scan').classList.add('scanning'); $('#spotted-saw').textContent = 'Reading every word...';
   const read = await gotRead; if (!alive()) return clearInterval(waitTimer);
   await sleep(fast ? 20 : 900); if (!alive()) return clearInterval(waitTimer);
@@ -319,7 +320,8 @@ async function ceremony(letter) {
   step(3); title.textContent = letter.voice === 'elf' ? 'The quill is ready' : 'On Santa\'s desk';
   line.textContent = letter.voice === 'elf' ? `Elf ${elf.split(' ')[0]} is dipping the quill.` : 'Santa is dipping his quill in the ink.';
   Scene.flySleigh({ d: 4.2, y0: 10, scale: 1.05 });
-  await gotText; clearInterval(waitTimer); if (!alive()) return;
+  const slowTimer = setTimeout(() => { if (alive()) line.textContent = STILL_WRITING; }, 7000);
+  await gotText; clearInterval(waitTimer); clearTimeout(slowTimer); if (!alive()) return;
   await sleep(fast ? 50 : 900); if (!alive()) return;
   route.forEach((li) => { li.className = 'done'; });
   if (sleighEl) sleighEl.style.left = '78%';
@@ -401,7 +403,7 @@ function replyDone(my) {
   $('#sorted-by').textContent = letter.welcome ? 'Sealed and sent from North Pole Quill.' : letter.voice === 'elf' ? `Written by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed and sent from North Pole Quill.` : `Sorted by elf ${letter.elf || elfName(letter.seed || 1)}. Sealed and sent from North Pole Quill.`;
   $('#letter-sr').textContent = `${reply.letter} Santa Claus. ${reply.ps ? 'P.S. ' + reply.ps : ''}`;
   const first = my.live || !letter.read;
-  if (my.live && !letter.welcome) Track.ev('reply_shown', { mode: letter.mode, st: typeof reply.standby === 'string' ? Track.token(reply.standby) : 'ok' });
+  if (my.live && !letter.welcome) Track.ev('reply_shown', { mode: letter.mode, st: typeof reply.standby === 'string' ? Track.token(reply.standby) : 'ok', why: reply.standbyWhy ? Track.token(reply.standbyWhy) : undefined });
   setTimeout(() => { $('#reply-seal').classList.add('on'); if (first && !reduceMotion()) { Sound.thud(); const r = $('#reply-seal').getBoundingClientRect(); FX.burst(r.left + 39, r.top + 39, 18, { colors: ['#c5372c', '#f4c463', '#fff'] }); } }, 150);
   if (!letter.read) { letter.read = true; saveLetters(); Sound.bells(5); }
   updateMailBadge();
@@ -412,7 +414,8 @@ function replyDone(my) {
   $('#btn-yours').hidden = !letter.thumb;
   $('#btn-style').textContent = my.hand === 'print' ? 'Switch to fancy writing' : 'Switch to easy-read writing';
   const why = { not_granted: 'Santa\'s helper is not switched on for this website yet', rate_limited: 'Santa\'s helper has reached its limit for now', image_rejected: 'the picture could not be read (try a different or smaller photo)', images: 'pictures cannot be read right now', session_expired: 'the connection to Santa\'s helper expired', refused: 'the helper declined to answer this letter' }[reply.standby] || 'Santa\'s helper could not be reached';
-  $('#standby-note').textContent = `Note for grown-ups: ${why}, so this is a standby letter that does not answer the details. Use Ask Santa again to retry.`;
+  const why2 = { overloaded: 'Santa\'s helper is very busy right now', timeout: 'Santa\'s helper took too long to answer', client_timeout: 'Santa\'s helper took too long to answer', network: 'the connection to Santa\'s helper dropped', offline: 'this device looks offline', format: 'the reply came back unreadable' }[reply.standbyWhy];
+  $('#standby-note').textContent = `Note for grown-ups: ${why2 || why}, so this is a standby letter that does not answer the details. Use Ask Santa again to retry.`;
   $('#standby-note').hidden = !reply.standby; $('#btn-retry').hidden = !reply.standby;
   renderMissions(letter); checkStamps(); syncAsk(letter);
   if (my.live && !reduceMotion()) { Scene.flySleigh(); setTimeout(() => Sound.hohoho(), 500); }

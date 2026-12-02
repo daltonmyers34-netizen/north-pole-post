@@ -140,7 +140,7 @@ Output only SVG path data: between 5 and 14 lines, and each line is one path "d"
     } catch (e) { return null; }
   }
 
-  function standby(letter, why) {
+  function standby(letter, why, detail) {
     const name = (letter.from || '').trim();
     const m = /(?:want|would like|wish for|asking for|hope for|hoping for|love)\s+(?:to have |to get )?((?:an? |some |the |my own |my very own )?[^.,!?\n]{2,36})/i.exec(letter.text || '');
     const wish = m ? m[1].trim().toLowerCase() : '';
@@ -153,7 +153,7 @@ The reindeer are practicing their takeoffs, the elves are painting toy trains, a
 Keep being kind, and get plenty of sleep before the big night.
 
 With love and jingle bells,`;
-    return { name, age: '', wishes: wish ? [wish] : [], saw: '', transcript: letter.text || '', draw: 'a little present', letter: body, ps: 'Rudolph says hello, and his nose is extra shiny today.', missions: ['Share something with someone today', 'Help tidy up without being asked', 'Say thank you to someone who helps you'], title: 'Keeper of Kind Deeds', note: '', standby: why || 'offline' };
+    return { name, age: '', wishes: wish ? [wish] : [], saw: '', transcript: letter.text || '', draw: 'a little present', letter: body, ps: 'Rudolph says hello, and his nose is extra shiny today.', missions: ['Share something with someone today', 'Help tidy up without being asked', 'Say thank you to someone who helps you'], title: 'Keeper of Kind Deeds', note: '', standby: why || 'offline', standbyWhy: detail || '' };
   }
 
   /* Write the reply. Hooks fire as parts arrive so the page can start inking before the answer is complete. */
@@ -163,12 +163,12 @@ With love and jingle bells,`;
       ...santaKnows(letter),
       prev: S.letters.filter((l) => l.reply && !l.welcome && l.id !== letter.id && sameWriter(l, letter.kidId)).slice(-2).map((l) => ({ date: new Date(l.ts).toDateString(), wishes: (l.reply.wishes || []).join(', '), done: (l.reply.missions || []).filter((_, i) => l.done && l.done[i]).join('; '), santa: (l.reply.letter || '').replace(/\s+/g, ' ').slice(0, 260) })),
     };
-    const fail = (why) => { const r = standby(letter, why); if (hooks.onRead) hooks.onRead(r); if (hooks.onLetter) hooks.onLetter(r.letter); if (hooks.onLetterEnd) hooks.onLetterEnd(); r.doodleP = Promise.resolve(null); return r; };
-    if (!sample) return fail('offline');
+    const fail = (why, detail) => { const r = standby(letter, why, detail); if (hooks.onRead) hooks.onRead(r); if (hooks.onLetter) hooks.onLetter(r.letter); if (hooks.onLetterEnd) hooks.onLetterEnd(); r.doodleP = Promise.resolve(null); return r; };
+    if (!sample) return fail('offline', 'offline');
     const opts = { cache: false };
     if (letter.image) {
       let lim = null; try { lim = await sample.limits(); } catch (e) {}
-      if (!lim || !lim.images) { if (!letter.text) return fail('images'); } else opts.images = [letter.image];
+      if (!lim || !lim.images) { if (!letter.text) return fail('images', 'images'); } else opts.images = [letter.image];
     }
     const tier = S.settings.tier === 'auto' ? (opts.images ? 'default' : 'quick') : S.settings.tier;
     opts.modelTier = tier;
@@ -189,16 +189,27 @@ With love and jingle bells,`;
     };
     opts.onText = ({ text }) => { try { feed(text, false); } catch (e) { console.error(e); } };
     if (hooks.signal) opts.signal = hooks.signal;
-    let full;
-    try { full = (await sample(prompt(letter, ctx), opts)).text; }
-    catch (e) {
-      if (e && e.text && sent > 30) full = e.text; // keep an interrupted letter rather than starting over
-      else if (sent > 0) { if (!letterDone && hooks.onLetterEnd) hooks.onLetterEnd(); const r = standby(letter, (e && e.code) || 'error'); r.partial = true; r.doodleP = Promise.resolve(null); return r; }
-      else return fail((e && e.code) || 'error');
+    // One quiet second try when nothing reached the page: the helper was briefly busy, the connection blipped,
+    // or the reply came back without a letter in it. A child should not get a standby letter for a hiccup.
+    const retryable = (e) => !!e && e.code === 'error' && (!e.why || /^(overloaded|upstream|timeout|network)$/.test(e.why));
+    let full, attempt = 0, L = null;
+    for (;;) {
+      try { full = (await sample(prompt(letter, ctx), opts)).text; }
+      catch (e) {
+        if (e && e.text && sent > 30) full = e.text; // keep an interrupted letter rather than starting over
+        else if (sent > 0) { if (!letterDone && hooks.onLetterEnd) hooks.onLetterEnd(); const r = standby(letter, (e && e.code) || 'error', e && e.why); r.partial = true; r.doodleP = Promise.resolve(null); return r; }
+        else if (attempt === 0 && retryable(e) && !(hooks.signal && hooks.signal.aborted)) { attempt++; await new Promise((res) => setTimeout(res, 1200)); continue; }
+        else return fail((e && e.code) || 'error', (e && e.why) || '');
+      }
+      feed(full, true);
+      L = section(full, 'LETTER');
+      if ((!L || clean(L.body).length < 20) && sent === 0) {
+        if (/^\s*REFUSED\b/i.test(full)) return fail('refused', 'safety');
+        if (attempt === 0) { attempt++; continue; }
+        return fail('format', 'format');
+      }
+      break;
     }
-    feed(full, true);
-    const L = section(full, 'LETTER');
-    if (!L || clean(L.body).length < 20) { if (sent === 0) return fail('format'); }
     const get = (n) => { const s = section(full, n); return s ? clean(s.body) : ''; };
     read = read || { name: letter.from || '', age: '', wishes: [], saw: '', transcript: '' };
     return {
