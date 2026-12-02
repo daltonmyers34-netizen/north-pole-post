@@ -517,21 +517,17 @@ body.tour-open { overscroll-behavior: none; }
 
 /* ---------- COCOA FOR THE ELVES (grown-ups only) ---------- */
 .panel.cocoa { padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.cocoa-card { position: relative; display: flex; gap: 16px; align-items: flex-start; padding: 22px 20px 18px; color: var(--ink); background: var(--grain), linear-gradient(175deg, #fffaf0, var(--paper) 70%, var(--paper-2)); border-radius: var(--radius); box-shadow: 0 16px 40px rgba(0,0,0,.4), inset 0 0 0 2px rgba(217,192,142,.6); }
-.cocoa-card::before { content: ''; position: absolute; inset: 7px; border: 1.5px dashed rgba(143,31,24,.3); border-radius: 10px; pointer-events: none; }
-.cocoa-mug { flex: 0 0 84px; width: 84px; height: 84px; margin-top: 4px; }
+.cocoa-card { position: relative; padding: 12px 16px 14px; color: var(--ink); background: var(--grain), linear-gradient(175deg, #fffaf0, var(--paper) 70%, var(--paper-2)); border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.32), inset 0 0 0 1.5px rgba(217,192,142,.65); }
+.cocoa-card::before { content: ''; position: absolute; inset: 5px; border: 1px dashed rgba(143,31,24,.28); border-radius: 10px; pointer-events: none; }
+.cocoa-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.panel.cocoa h3 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--red-deep); font-size: 1.05rem; line-height: 1.2; }
+.cocoa-mug { flex: none; width: 28px; height: 28px; }
 .cocoa-mug .steam { animation: steam 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes steam { 0%, 100% { opacity: .35; transform: translateY(2px); } 50% { opacity: .9; transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .cocoa-mug .steam { animation: none; opacity: .7; } }
-.cocoa-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.cocoa-kicker { margin: 0; font: 800 .72rem/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: #1d5a45; }
-.panel.cocoa h3 { color: var(--red-deep); font-size: 1.4rem; }
-.panel.cocoa .cocoa-text p { color: #2c3b33; margin: 0; max-width: 60ch; }
-.cocoa-amounts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.cocoa-amt { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid rgba(143,31,24,.35); background: rgba(255,250,240,.85); color: #8f1f18; font-weight: 800; font-size: 1rem; text-decoration: none; }
+.panel.cocoa .cocoa-text p { color: #2c3b33; margin: 0; font-size: .88rem; line-height: 1.3; max-width: none; }
+.cocoa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 1px; }
+.cocoa-amt { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; padding: 6px 10px; border-radius: 999px; border: 1.5px solid rgba(143,31,24,.35); background: rgba(255,250,240,.85); color: #8f1f18; font-weight: 800; font-size: .92rem; text-decoration: none; }
 .cocoa-amt:hover, .cocoa-amt:focus-visible { background: #fff; border-color: #c5372c; }
-.cocoa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 4px; }
-.panel.cocoa a.cocoa-go { min-height: 50px; color: #fff6ea; text-decoration: none; }
-.panel.cocoa a.cocoa-venmo { color: #1d5a45; font-weight: 800; font-size: .95rem; padding: 10px 4px; text-underline-offset: 3px; }
-.panel.cocoa .cocoa-text p.cocoa-fine { font-size: .82rem; color: #5b675f; }
-@media (max-width: 520px) { .cocoa-card { flex-direction: column; align-items: center; text-align: center; } .cocoa-text { align-items: center; } .cocoa-amounts, .cocoa-actions { justify-content: center; } .panel.cocoa a.cocoa-go { width: 100%; } .cocoa-mug { margin-top: 0; } }
+.panel.cocoa a.cocoa-go { min-height: 40px; padding: 0 14px; font-size: .92rem; color: #fff6ea; text-decoration: none; }
+.panel.cocoa a.cocoa-venmo { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 8px; color: #1d5a45; font-weight: 800; font-size: .9rem; text-underline-offset: 3px; }
