@@ -71,7 +71,7 @@ Optional secrets:
 | `NPP_MONTHLY_CAP_USD` | Hard Anthropic spend cap per America/New_York calendar month, in dollars. Default `50`. Letters past the cap (with a $0.10 reserve) fall back to the standby letter |
 | `NPP_IP_SALT` | Salt for the rate-limit hash. Set a private value before launch |
 
-`https://*.github.io`, `https://northpolequill.com` and `https://www.northpolequill.com` are already allowed, plus localhost. Per network hash the caps are about 12 letters an hour and 40 a day, with separate room for the doodle and a P.P.S. A monthly Anthropic spend cap (default $50) sits on top of those limits. To see this month's spend in the SQL editor:
+`https://*.github.io`, `https://northpolequill.com` and `https://www.northpolequill.com` are already allowed, plus localhost. Per network hash the caps are about 20 letters an hour and 50 a day, with separate room for the doodle and a P.P.S. A monthly Anthropic spend cap (default $50) sits on top of those limits. To see this month's spend in the SQL editor:
 
 ```sql
 select month_key, total_usd, updated_at
