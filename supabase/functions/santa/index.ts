@@ -8,9 +8,9 @@ const MODEL_QUICK = "claude-haiku-5-5"; // typed letters, P.P.S., moderation
 const MODEL_DEFAULT = "claude-sonnet-5-5"; // pictures and doodles
 
 const LIMITS: Record<string, { hour: number; day: number }> = {
-  letter: { hour: 12, day: 40 },
-  doodle: { hour: 18, day: 50 },
-  pps: { hour: 12, day: 40 },
+  letter: { hour: 20, day: 50 },
+  doodle: { hour: 20, day: 50 },
+  pps: { hour: 20, day: 50 },
 };
 
 // letter + pps also run a moderation call, so they weigh 2 against this cap.
