@@ -1,7 +1,9 @@
 /* ---------- Track: anonymous, first-party usage counts ----------
    No cookies, no names, no letter text, no third-party scripts. Each event is a
    whitelisted name plus a few coarse tokens, sent to our own npp-track function with a
-   random per-tab id kept in sessionStorage. Only the referrer's hostname is sent, once,
+   random per-tab id kept in sessionStorage. The first page view in a tab also sends a
+   random device id kept in localStorage, used only to count unique visitors (the server
+   stores a salted hash, never the raw id). Only the referrer's hostname is sent, once,
    with the first page view. Off for Do Not Track / Global Privacy Control, for test
    harnesses, and for any browser that visited /?notrack. */
 const Track = (() => {
@@ -24,6 +26,14 @@ const Track = (() => {
     sid = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
     try { sessionStorage.setItem('npp:sid', sid); } catch (e) {}
   }
+  let vid = '';
+  try { vid = localStorage.getItem('npp:vid') || ''; } catch (e) {}
+  if (!/^[a-f0-9]{32}$/.test(vid)) {
+    const b = new Uint8Array(16);
+    try { crypto.getRandomValues(b); } catch (e) { for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256); }
+    vid = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem('npp:vid', vid); } catch (e) {}
+  }
   const once = new Set();
   const token = (v) => { const s = String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 24); return s || null; };
   function send(n, p, r) {
@@ -32,6 +42,7 @@ const Track = (() => {
       const body = { n, s: sid };
       if (r) body.r = r;
       if (p) body.p = p;
+      if (n === 'page_view' && vid) body.v = vid;
       fetch(url, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain' }, keepalive: true, credentials: 'omit', mode: 'cors' }).catch(() => {});
     } catch (e) {}
   }

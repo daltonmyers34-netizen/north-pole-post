@@ -1,6 +1,8 @@
 // North Pole Quill: anonymous usage events. Deploy with verify_jwt = false.
 // Collects no names, letter text, cookies, or IP addresses. The only per-connection
-// state is a salted one-way hash used for a short throttle window.
+// state is a salted one-way hash used for a short throttle window. A random
+// localStorage device id may be sent with page_view; it is hashed with a server
+// salt before storage and used only to count unique visitors.
 
 const ALLOWED_ORIGINS = [
   "http://localhost:8080",
@@ -98,6 +100,14 @@ async function ipKey(req: Request): Promise<string> {
   return [...new Uint8Array(digest)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// One-way hash of the browser's random device id. The raw id never reaches the database.
+async function visitorHash(raw: unknown): Promise<string | null> {
+  if (typeof raw !== "string" || !/^[a-f0-9]{32}$/.test(raw)) return null;
+  const salt = Deno.env.get("NPP_IP_SALT") || "npp-rate";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}|vid|${raw}`));
+  return [...new Uint8Array(digest)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 Deno.serve(async (req) => {
   const c = cors(req);
   if (!c) return reply(403, {});
@@ -133,7 +143,14 @@ Deno.serve(async (req) => {
     const res = await fetch(`${url}/rest/v1/rpc/npp_track`, {
       method: "POST",
       headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_ip_key: await ipKey(req), p_name: name, p_session: session, p_ref: ref, p_props: props }),
+      body: JSON.stringify({
+        p_ip_key: await ipKey(req),
+        p_name: name,
+        p_session: session,
+        p_ref: ref,
+        p_props: props,
+        p_visitor_hash: name === "page_view" ? await visitorHash(body.v) : null,
+      }),
     });
     if (!res.ok) {
       console.error("npp-track rpc", res.status);

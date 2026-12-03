@@ -154,7 +154,9 @@ Deno.serve(async (req) => {
     if (!(await tokenOk(body.token, record))) return json({ code: "session_expired" }, 401, c);
     const from = parseTime(body.from), to = parseTime(body.to);
     if (from === undefined || to === undefined) return json({ code: "bad_request" }, 400, c);
-    const r = await rpc("npp_admin_data", { p_from: from, p_to: to, p_limit: 60000 });
+    const split = body.split === undefined || body.split === null ? null : parseTime(body.split);
+    if (split === undefined) return json({ code: "bad_request" }, 400, c);
+    const r = await rpc("npp_admin_data", { p_from: from, p_to: to, p_limit: 60000, p_split: split });
     if (!r.ok || !r.data || typeof r.data !== "object") return json({ code: "error" }, 502, c);
     return json({ ok: true, cap_usd: MONTHLY_CAP_USD, daily_cap: GLOBAL_DAILY_CAP, data: r.data }, 200, c);
   }

@@ -947,7 +947,7 @@ body.tour-open { overscroll-behavior: none; }
         <p>When a letter is sent, the words and any picture are sent to Anthropic, the company that makes Claude, so the model can write Santa's reply. Anthropic processes that content under its own terms. We use the reply to draw the handwriting on this device, and then we do not keep a copy.</p>
         <h3>What we store</h3>
         <p>We do not store letter text, pictures, names, or replies on our servers. The only server record is a short-lived counter used to limit how many letters one connection can send. That counter is keyed by a one-way hash of the network address, not by the address itself, and old counters are deleted after a few days. There is also a site-wide daily cap so the service cannot run away. We do not log what a letter says.</p>
-        <p>To see whether the site is working, we also count anonymous visits and button taps, such as a page opening, a letter being sent, or a keepsake being saved. Each count is a plain event name with a few coarse labels, a random number made fresh for each browser tab, and the name of the website that sent the visitor, if there was one. It holds no names, no letter text, no pictures, and no address. We use no cookies and no outside analytics company. A browser that sends Do Not Track or Global Privacy Control is not counted. We also keep daily totals for the service, such as how many letters were processed and what the AI cost.</p>
+        <p>To see whether the site is working, we also count anonymous visits and button taps, such as a page opening, a letter being sent, or a keepsake being saved. Each count is a plain event name with a few coarse labels, a random number made fresh for each browser tab, and the name of the website that sent the visitor, if there was one. The first page opening in a tab also sends a random device number kept in this browser, so we can count how many devices visited, not just how many tabs were opened. On the server that number is stored only as a one-way hash, and it is never tied to a letter, a name, or an address. It holds no names, no letter text, no pictures, and no address. We use no cookies and no outside analytics company. A browser that sends Do Not Track or Global Privacy Control is not counted. Clearing this site's data starts a new device number. We also keep daily totals for the service, such as how many letters were processed and what the AI cost.</p>
         <p>On this device, letters, replies, grown-up notes, settings, and the record that a grown-up agreed are kept in the browser's localStorage. They stay in this browser until you clear the site's data. They are not an account, and they do not follow the child to another device.</p>
         <h3>Grown-up agreement</h3>
         <p>The first time the site opens on a device, before a child starts writing, a parent or guardian answers a simple question and agrees to this policy and the terms. That agreement is saved in this browser so it is asked only once. Looking around the page, finding elves, and opening the calendar do not send anything to the AI.</p>
@@ -1628,7 +1628,9 @@ function saveLetters() {
 /* ---------- Track: anonymous, first-party usage counts ----------
    No cookies, no names, no letter text, no third-party scripts. Each event is a
    whitelisted name plus a few coarse tokens, sent to our own npp-track function with a
-   random per-tab id kept in sessionStorage. Only the referrer's hostname is sent, once,
+   random per-tab id kept in sessionStorage. The first page view in a tab also sends a
+   random device id kept in localStorage, used only to count unique visitors (the server
+   stores a salted hash, never the raw id). Only the referrer's hostname is sent, once,
    with the first page view. Off for Do Not Track / Global Privacy Control, for test
    harnesses, and for any browser that visited /?notrack. */
 const Track = (() => {
@@ -1651,6 +1653,14 @@ const Track = (() => {
     sid = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
     try { sessionStorage.setItem('npp:sid', sid); } catch (e) {}
   }
+  let vid = '';
+  try { vid = localStorage.getItem('npp:vid') || ''; } catch (e) {}
+  if (!/^[a-f0-9]{32}$/.test(vid)) {
+    const b = new Uint8Array(16);
+    try { crypto.getRandomValues(b); } catch (e) { for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256); }
+    vid = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem('npp:vid', vid); } catch (e) {}
+  }
   const once = new Set();
   const token = (v) => { const s = String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 24); return s || null; };
   function send(n, p, r) {
@@ -1659,6 +1669,7 @@ const Track = (() => {
       const body = { n, s: sid };
       if (r) body.r = r;
       if (p) body.p = p;
+      if (n === 'page_view' && vid) body.v = vid;
       fetch(url, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain' }, keepalive: true, credentials: 'omit', mode: 'cors' }).catch(() => {});
     } catch (e) {}
   }

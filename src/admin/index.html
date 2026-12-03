@@ -146,6 +146,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .kpi .lab { font-size: .74rem; text-transform: uppercase; letter-spacing: .09em; color: var(--snow-dim); font-weight: 900; display: flex; align-items: center; gap: 6px; }
 .kpi .val { font-family: var(--font-display); font-size: 2rem; font-weight: 750; line-height: 1.05; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .kpi .delta { font-size: .78rem; font-weight: 900; margin-top: 2px; display: inline-flex; align-items: center; gap: 3px; }
+.kpi .sub { font-size: .72rem; color: var(--snow-faint); font-weight: 700; margin-top: 2px; line-height: 1.3; position: relative; z-index: 1; }
 .delta.up { color: var(--ok); } .delta.down { color: var(--bad); } .delta.flat { color: var(--snow-faint); }
 .kpi svg.spark { position: absolute; right: 0; bottom: 0; width: 56%; height: 38px; opacity: .55; pointer-events: none; }
 .kpi::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c, var(--gold)); opacity: .8; }
@@ -295,7 +296,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1080px) {
-  .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g-3 { grid-template-columns: 2fr 1fr; }
   .g-3b { grid-template-columns: 1fr 1fr 1fr; }
@@ -441,7 +442,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           <div class="seg sm no-print" id="src-mode" role="group" aria-label="Grouping"><button type="button" data-m="channel" aria-pressed="true">Channel</button><button type="button" data-m="detail">Detail</button></div>
         </div>
         <div id="sources"></div>
-        <p class="note">Each row is its own little funnel: visitors, then letters started, then sent. Tag your links (builder below) to see which Facebook group or post works best.</p>
+        <p class="note">Each row is its own little funnel: visits (browser tabs), then letters started, then sent. Tag your links (builder below) to see which Facebook group or post works best.</p>
       </section>
     </div>
 
@@ -449,10 +450,10 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       <section class="card reveal" aria-labelledby="t-heat">
         <div class="card-head">
           <h2 id="t-heat"><span class="ico" aria-hidden="true">🕯️</span> When families write</h2>
-          <div class="seg sm no-print" id="heat-mode" role="group" aria-label="Heatmap metric"><button type="button" data-m="visitors" aria-pressed="true">Visitors</button><button type="button" data-m="letters">Letters</button></div>
+          <div class="seg sm no-print" id="heat-mode" role="group" aria-label="Heatmap metric"><button type="button" data-m="visits" aria-pressed="true">Visits</button><button type="button" data-m="letters">Letters</button></div>
         </div>
         <div class="heat" id="heat" role="grid" aria-label="Hour by weekday, Eastern time"></div>
-        <p class="faint" id="heat-cap" style="margin-top:8px">Eastern time. Tap a square for details.</p>
+        <p class="faint" id="heat-cap" style="margin-top:8px">Eastern time. Visits are tab sessions. Tap a square for details.</p>
         <div class="dow" id="dow" aria-label="By day of week"></div>
       </section>
       <section class="card reveal" aria-labelledby="t-feat">
@@ -516,11 +517,11 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           <button class="xbtn" type="button" id="x-print"><b>🖨️ Report</b><span>Print or save as PDF</span></button>
           <button class="xbtn" type="button" id="x-copy"><b>📋 Summary</b><span>Copy text to share</span></button>
         </div>
-        <p class="note" id="exp-note">Exports use the range picked above. Rows hold only event names, coarse labels, a random per-tab id, and the referring website. No names, letters, or addresses exist to export.</p>
+        <p class="note" id="exp-note">Exports use the range picked above. Rows hold only event names, coarse labels, a random per-tab id, and the referring website. Unique visitor exports are counts only, never the device id. No names, letters, or addresses exist to export.</p>
       </section>
     </div>
 
-    <p class="foot">Visitors are browser tabs, not people. Times are Eastern. Nothing here identifies a child or a family.<br><span id="foot-meta"></span></p>
+    <p class="foot">Unique visitors are devices (a random id in this browser). The same person on a phone and a laptop counts as two, and clearing site data counts as new. Visits are browser tabs that opened the site. Unique counting started <span id="foot-unique-start">when the first device was recorded</span>. Times are Eastern. Nothing here identifies a child or a family.<br><span id="foot-meta"></span></p>
   </div>
 </main>
 <div class="tip" id="tip" hidden></div>
@@ -623,11 +624,17 @@ var $$ = function (s, r) { return Array.prototype.slice.call((r || document).que
 
 /* ---------------- state ---------------- */
 var S = {
-  range: '7d', compare: true, custom: null, series: { visitors: true, letters: true, pictures: true, replies: false },
-  heat: 'visitors', srcMode: 'channel', focus: null, preset: 'fb', resp: null, cur: null, prev: null,
+  range: '7d', compare: true, custom: null, series: { unique: true, visits: true, letters: true, pictures: true, replies: false },
+  heat: 'visits', srcMode: 'channel', focus: null, preset: 'fb', resp: null, cur: null, prev: null,
   loadedAt: 0, lastSeenT: 0, timer: 0, shown: {}, win: null
 };
-try { var pf = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); ['range', 'compare', 'series', 'heat', 'srcMode', 'preset'].forEach(function (k) { if (pf[k] != null && !(k === 'range' && pf.range === 'custom')) S[k] = pf[k]; }); } catch (e) {}
+try {
+  var pf = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+  ['range', 'compare', 'series', 'heat', 'srcMode', 'preset'].forEach(function (k) { if (pf[k] != null && !(k === 'range' && pf.range === 'custom')) S[k] = pf[k]; });
+  if (S.series && S.series.visitors != null && S.series.visits == null) S.series.visits = S.series.visitors;
+  if (S.series) delete S.series.visitors;
+  if (S.heat === 'visitors') S.heat = 'visits';
+} catch (e) {}
 function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify({ range: S.range, compare: S.compare, series: S.series, heat: S.heat, srcMode: S.srcMode, preset: S.preset })); } catch (e) {} }
 
 /* ---------------- helpers ---------------- */
@@ -754,7 +761,7 @@ var FEATURES = [
   ['picture_drawn', '🖍️', 'Drawing started'], ['photo_chosen', '📷', 'Photo of a paper letter']
 ];
 var SERIES = [
-  { k: 'visitors', label: 'Visitors', c: '#6fe8c4' }, { k: 'letters', label: 'Letters', c: '#f4c463' },
+  { k: 'unique', label: 'Unique visitors', c: '#7adcb8' }, { k: 'visits', label: 'Visits', c: '#6fe8c4' }, { k: 'letters', label: 'Letters', c: '#f4c463' },
   { k: 'pictures', label: 'Pictures', c: '#ff8ab4' }, { k: 'replies', label: 'Replies', c: '#8fb6ff' }
 ];
 
@@ -799,10 +806,11 @@ function whyCat(st, why) {
   return 'other';
 }
 function analyze(events, sess, daily, from, to) {
-  var M = { from: from, to: to, counts: {}, sessions: {}, visitors: 0, standby: 0, why: {}, donate: { stripe: 0, venmo: 0 }, hint: { shown: 0, click: 0 }, modes: {}, heat: { visitors: [], letters: [] }, feat: {}, events: [], server: {}, cost: 0 };
+  var M = { from: from, to: to, counts: {}, sessions: {}, visitors: 0, visits: 0, unique: null, standby: 0, why: {}, donate: { stripe: 0, venmo: 0 }, hint: { shown: 0, click: 0 }, modes: {}, heat: { visitors: [], visits: null, letters: [] }, feat: {}, events: [], server: {}, cost: 0 };
   for (var w = 0; w < 7; w++) { M.heat.visitors.push(new Array(24).fill(0)); M.heat.letters.push(new Array(24).fill(0)); }
+  M.heat.visits = M.heat.visitors;
   var B = bucketsFor(from, to); M.buckets = B; var idx = {};
-  B.keys.forEach(function (k, i) { idx[k.key] = i; k.v = { visitors: 0, letters: 0, pictures: 0, replies: 0, keepsakes: 0, shares: 0, donates: 0, started: 0, processed: 0, limited: 0, blocks: 0, errors: 0, cost: 0 }; });
+  B.keys.forEach(function (k, i) { idx[k.key] = i; k.v = { visits: 0, unique: 0, uniqueNew: 0, uniqueRet: 0, letters: 0, pictures: 0, replies: 0, keepsakes: 0, shares: 0, donates: 0, started: 0, processed: 0, limited: 0, blocks: 0, errors: 0, cost: 0 }; });
   for (var i = 0; i < events.length; i++) {
     var e = events[i], t = e[0];
     if (t < from || t >= to) continue;
@@ -812,7 +820,7 @@ function analyze(events, sess, daily, from, to) {
     var ss = M.sessions[sid] || (M.sessions[sid] = { steps: {}, letters: 0, first: t, last: t, pv: false });
     ss.steps[n] = true; ss.last = t; if (n === 'page_view') ss.pv = true; if (n === 'letter_sent') ss.letters++;
     var bk = B.hourly ? String(Math.floor(t / HOUR) * HOUR) : E.ymd, b = idx[bk] != null ? B.keys[idx[bk]].v : null;
-    if (n === 'page_view') { M.visitors++; M.heat.visitors[E.wd][E.h]++; if (b) b.visitors++; }
+    if (n === 'page_view') { M.visitors++; M.visits++; M.heat.visitors[E.wd][E.h]++; if (b) b.visits++; }
     else if (n === 'letter_sent') { M.heat.letters[E.wd][E.h]++; var md = p.mode || 'type'; M.modes[md] = (M.modes[md] || 0) + 1; if (b) b.letters++; }
     else if (n === 'picture_drawn' || n === 'photo_chosen') { if (b) b.pictures++; }
     else if (n === 'reply_shown') { if (b) b.replies++; if (p.st && p.st !== 'ok') { M.standby++; var wc = whyCat(p.st, p.why); M.why[wc] = (M.why[wc] || 0) + 1; } }
@@ -896,7 +904,18 @@ function renderHero() {
   var letters = Math.max(Number(tot.letter_sent) || 0, srvAll ? Number(srvAll.n) || 0 : 0);
   countTo($('#hero-letters'), letters);
   var since = d.first_event ? new Date(d.first_event).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' }) : 'today';
-  $('#hero-sub').textContent = plural(d.sessions_all || 0, 'visitor') + ' and ' + plural(tot.reply_shown || 0, 'reply', 'replies') + ' watched since ' + since + '.';
+  var u = d.unique || {}, startLabel = uniqueStartLabel(u.started);
+  var visitsAll = d.sessions_all || 0;
+  var parts = [];
+  if (u.started && u.all != null) parts.push(plural(u.all, 'unique visitor') + ' since ' + startLabel);
+  parts.push(plural(visitsAll, 'visit') + ' and ' + plural(tot.reply_shown || 0, 'reply', 'replies') + ' watched since ' + since);
+  $('#hero-sub').textContent = parts.join('. ') + '.';
+}
+function uniqueStartLabel(day) {
+  if (!day) return 'when counting began';
+  var p = String(day).slice(0, 10).split('-').map(Number);
+  var d = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12));
+  return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' });
 }
 function tickCountdown() {
   var now = Date.now(), y = Number(todayET().slice(0, 4)), eve = etMidnight(y + '-12-24'), xmas = etMidnight(y + '-12-26');
@@ -911,7 +930,16 @@ function tickCountdown() {
 
 /* ---------------- render: KPIs ---------------- */
 var KPIS = [
-  { k: 'visitors', label: 'Visitors', ico: '👀', c: '#6fe8c4', get: function (M) { return M.funnel[0]; }, spark: 'visitors' },
+  { k: 'unique', label: 'Unique visitors', ico: '👤', c: '#7adcb8', get: function (M) { return M.unique && !M.unique.empty ? M.unique.n : 0; }, spark: 'unique',
+    sub: function (M) {
+      if (!M.unique || M.unique.noData) return 'Unique counting started ' + uniqueStartLabel((S.resp.data.unique || {}).started);
+      var bits = [];
+      if (M.unique.n) bits.push(fmt(M.unique.new || 0) + ' new · ' + fmt(M.unique.returning || 0) + ' returning');
+      if (M.unique.partial) bits.push('since ' + uniqueStartLabel((S.resp.data.unique || {}).started));
+      return bits.join(' · ');
+    },
+    prevOk: function (P) { return P && P.unique && !P.unique.empty && !P.unique.noData; } },
+  { k: 'visits', label: 'Visits', ico: '👀', c: '#6fe8c4', get: function (M) { return M.funnel[0]; }, spark: 'visits' },
   { k: 'letters', label: 'Letters sent', ico: '✉️', c: '#f4c463', get: function (M) { return M.letters; }, spark: 'letters' },
   { k: 'replies', label: 'Replies watched', ico: '🪶', c: '#8fb6ff', get: function (M) { return M.replies; }, spark: 'replies' },
   { k: 'pictures', label: 'Pictures', ico: '🖍️', c: '#ff8ab4', get: function (M) { return M.pictures; }, spark: 'pictures' },
@@ -929,7 +957,16 @@ function renderKpis() {
   KPIS.forEach(function (k) {
     var v = k.get(M), card = $('#kv-' + k.k).parentNode;
     countTo($('#kv-' + k.k), k.pct ? v * 100 : v, k.pct ? function (x) { return x.toFixed(0) + '%'; } : fmt);
-    var dh = $('#kd-' + k.k); dh.textContent = ''; dh.appendChild(deltaNode(v, P ? k.get(P) : null, { pts: k.pct }));
+    var dh = $('#kd-' + k.k); dh.textContent = '';
+    var prev = P && (!k.prevOk || k.prevOk(P)) ? k.get(P) : null;
+    if (k.k === 'unique' && M.unique && M.unique.noData) {
+      var miss = el('span', 'delta flat'); miss.textContent = 'Unique counting started ' + uniqueStartLabel((S.resp.data.unique || {}).started); dh.appendChild(miss);
+    } else dh.appendChild(deltaNode(v, prev, { pts: k.pct }));
+    var subH = $('#ks-' + k.k);
+    if (k.sub) {
+      if (!subH) { subH = el('div', 'sub'); subH.id = 'ks-' + k.k; dh.parentNode.appendChild(subH); }
+      subH.textContent = k.sub(M) || '';
+    } else if (subH) subH.textContent = '';
     var old = $('svg.spark', card); if (old) old.remove();
     if (k.spark && M.buckets.keys.length > 1) {
       var vals = M.buckets.keys.map(function (b) { return b.v[k.spark]; }), mx = Math.max.apply(null, vals.concat([1])), W = 100, H = 30;
@@ -965,7 +1002,7 @@ function renderTrend() {
   });
   $$('button', chips).forEach(function (b) { b.setAttribute('aria-pressed', String(!!S.series[b.dataset.k])); });
   host.textContent = '';
-  var on = SERIES.filter(function (s) { return S.series[s.k]; });
+  var on = SERIES.filter(function (s) { return S.series[s.k] && !(B.hourly && s.k === 'unique'); });
   var W = 720, H = 260, L = 34, R = 10, T = 12, Bt = 28, n = keys.length;
   if (!n) { host.appendChild(el('p', 'empty', 'Nothing in this range yet.')); return; }
   var mx = 1; on.forEach(function (s) { keys.forEach(function (k) { mx = Math.max(mx, k.v[s.k]); }); });
@@ -1021,7 +1058,7 @@ function renderFunnel() {
     t.appendChild(right); btn.appendChild(t);
     var bar = el('div', 'bar'), fill = el('i'); bar.appendChild(fill);
     btn.appendChild(bar);
-    btn.setAttribute('aria-label', st.label + ': ' + fmt(M.funnel[i]) + (i ? ', ' + pct(M.funnel[i], top) + ' of visitors' : '') + '. Tap to filter.');
+    btn.setAttribute('aria-label', st.label + ': ' + fmt(M.funnel[i]) + (i ? ', ' + pct(M.funnel[i], top) + ' of visits' : '') + '. Tap to filter.');
     btn.addEventListener('click', function () { S.focus = S.focus === i ? null : i; renderFocus(); });
     host.appendChild(btn);
     var w = top ? Math.max(M.funnel[i] ? 2 : 0, M.funnel[i] / top * 100) : 0;
@@ -1078,7 +1115,7 @@ function renderHeat() {
     for (h = 0; h < 24; h++) (function (w, h) {
       var v = grid[w][h], c = el('div', 'c'); c.setAttribute('role', 'gridcell'); c.tabIndex = -1;
       if (v) { var a = .18 + .82 * Math.sqrt(v / mx); c.style.background = 'rgba(' + color.join(',') + ',' + a.toFixed(2) + ')'; if (v === mx) c.style.boxShadow = '0 0 10px rgba(' + color.join(',') + ',.6)'; }
-      var label = DOW[w] + ' ' + hourLabel(h) + '–' + hourLabel((h + 1) % 24) + ': ' + plural(v, S.heat === 'letters' ? 'letter' : 'visitor');
+      var label = DOW[w] + ' ' + hourLabel(h) + '–' + hourLabel((h + 1) % 24) + ': ' + plural(v, S.heat === 'letters' ? 'letter' : 'visit');
       c.setAttribute('aria-label', label); c.title = label;
       var show = function () { $$('.heat .c.sel').forEach(function (x) { x.classList.remove('sel'); }); c.classList.add('sel'); $('#heat-cap').textContent = label + ' (Eastern time).'; };
       c.addEventListener('click', show); c.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') show(); });
@@ -1089,7 +1126,7 @@ function renderHeat() {
   var tot = grid.map(function (r) { return r.reduce(function (a, b) { return a + b; }, 0); }), m2 = Math.max.apply(null, tot.concat([1])), best = tot.indexOf(Math.max.apply(null, tot));
   tot.forEach(function (v, i) {
     var col = el('div', v && i === best ? 'top' : ''), bar = el('i'); col.appendChild(el('b', 'num', fmt(v))); col.appendChild(bar); col.appendChild(el('span', null, DOW[i]));
-    col.title = DOW[i] + ': ' + plural(v, S.heat === 'letters' ? 'letter' : 'visitor'); dw.appendChild(col);
+    col.title = DOW[i] + ': ' + plural(v, S.heat === 'letters' ? 'letter' : 'visit'); dw.appendChild(col);
     bar.style.height = '0%'; requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.height = Math.max(3, v / m2 * 78) + '%'; }); });
   });
 }
@@ -1104,7 +1141,7 @@ function renderBoard() {
   rows.slice(0, 10).forEach(function (r) {
     var row = el('div', 'brow'); row.appendChild(el('span', 'e', r.e));
     var b = el('div', 'b'); b.appendChild(el('span', null, r.label)); var track = el('div'), fill = el('i'); track.appendChild(fill); b.appendChild(track); row.appendChild(b);
-    var n = el('div', 'n', fmt(r.n)); n.appendChild(el('small', null, vis ? pct(r.s, vis) + ' of visitors' : plural(r.s, 'tab'))); row.appendChild(n);
+    var n = el('div', 'n', fmt(r.n)); n.appendChild(el('small', null, vis ? pct(r.s, vis) + ' of visits' : plural(r.s, 'tab'))); row.appendChild(n);
     host.appendChild(row);
     requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = Math.max(4, r.n / mx * 100) + '%'; }); });
   });
@@ -1155,7 +1192,7 @@ function renderMoney() {
   var left = Math.max(0, cap - used); stat('Budget left', usd(left), cpl ? '≈ ' + fmt(left / cpl) + ' more letters' : pj.daysLeft + ' days to go');
   var thanks = M.counts.cocoa_thanks || 0; stat('Stripe thank-yous', fmt(thanks), 'came back after paying');
   stat('After-letter hint', fmt(M.hint.shown) + ' → ' + fmt(M.hint.click), M.hint.shown ? pct(M.hint.click, M.hint.shown, 1) + ' tapped through to donate' : 'shown → tapped');
-  var taps = M.donate.stripe + M.donate.venmo; stat('Tap rate', M.funnel[0] ? pct(taps, M.funnel[0], 1) : '–', 'visitors who tapped donate');
+  var taps = M.donate.stripe + M.donate.venmo; stat('Tap rate', M.funnel[0] ? pct(taps, M.funnel[0], 1) : '–', 'visits that tapped donate');
   $('#don-total').textContent = plural(taps, 'tap');
   var sp = $('#don-split'); sp.textContent = '';
   [[M.donate.stripe, '#8fb6ff'], [M.donate.venmo, '#6fe8c4']].forEach(function (x) { var i = el('i'); i.style.background = x[1]; i.style.width = (taps ? x[0] / taps * 100 : 0) + '%'; sp.appendChild(i); });
@@ -1246,11 +1283,11 @@ function insights() {
   // peak hour
   var hours = new Array(24).fill(0); M.heat.visitors.forEach(function (r) { r.forEach(function (v, h) { hours[h] += v; }); });
   var hp = hours.indexOf(Math.max.apply(null, hours));
-  if (hours[hp] >= 2) out.push(['🕖', ['Peak time is ', hourLabel(hp) + '–' + hourLabel((hp + 1) % 24), ' Eastern, with ' + plural(hours[hp], 'visitor') + '. Post new links an hour before.']]);
+  if (hours[hp] >= 2) out.push(['🕖', ['Peak time is ', hourLabel(hp) + '–' + hourLabel((hp + 1) % 24), ' Eastern, with ' + plural(hours[hp], 'visit') + '. Post new links an hour before.']]);
   // conversion
   if (M.funnel[0] >= 3) {
     var c = M.conv, pc = P && P.funnel[0] ? P.conv : null;
-    out.push(['🎯', [pct(M.funnel[4], M.funnel[0]), ' of visitors sent a letter', pc == null ? '.' : (c > pc ? ', up from ' : c < pc ? ', down from ' : ', same as ') + pct(P.funnel[4], P.funnel[0]) + ' before.']]);
+    out.push(['🎯', [pct(M.funnel[4], M.funnel[0]), ' of visits sent a letter', pc == null ? '.' : (c > pc ? ', up from ' : c < pc ? ', down from ' : ', same as ') + pct(P.funnel[4], P.funnel[0]) + ' before.']]);
   }
   // biggest leak
   var worst = -1, wd = 0; for (var i = 1; i < STEPS.length; i++) { var a = M.funnel[i - 1], b = M.funnel[i]; if (a >= 3 && (a - b) / a > wd) { wd = (a - b) / a; worst = i; } }
@@ -1260,15 +1297,21 @@ function insights() {
   }
   // best converting source
   var good = M.sources.filter(function (r) { return r.steps[0] >= 3; }).sort(function (a, b) { return b.steps[4] / b.steps[0] - a.steps[4] / a.steps[0]; });
-  if (good.length > 1 && good[0].steps[4] > 0) out.push(['🌟', ['Best converting source: ', good[0].label, ' (' + pct(good[0].steps[4], good[0].steps[0]) + ' of its visitors sent a letter).']]);
+  if (good.length > 1 && good[0].steps[4] > 0) out.push(['🌟', ['Best converting source: ', good[0].label, ' (' + pct(good[0].steps[4], good[0].steps[0]) + ' of its visits sent a letter).']]);
   // pictures share
   var dp = (M.modes.draw || 0) + (M.modes.photo || 0);
   if (M.letters >= 3) out.push(['🖍️', [pct(dp, M.letters), ' of letters were drawn or photographed', '; the rest were typed.']]);
   // top feature
   var fr = FEATURES.map(function (f) { var x = M.feat[f[0]]; return [f, x ? Object.keys(x.s).length : 0]; }).filter(function (x) { return x[0][0] !== 'picture_drawn' && x[0][0] !== 'photo_chosen'; }).sort(function (a, b) { return b[1] - a[1]; });
-  if (fr.length && fr[0][1] >= 2 && M.funnel[0]) out.push([fr[0][0][1], ['Most-loved extra: ', fr[0][0][2], ', used by ' + pct(fr[0][1], M.funnel[0]) + ' of visitors.']]);
+  if (fr.length && fr[0][1] >= 2 && M.funnel[0]) out.push([fr[0][0][1], ['Most-loved extra: ', fr[0][0][2], ', used by ' + pct(fr[0][1], M.funnel[0]) + ' of visits.']]);
   // visitor trend
-  if (P && P.funnel[0] >= 3 && M.funnel[0] >= 3) { var ch2 = (M.funnel[0] - P.funnel[0]) / P.funnel[0]; if (Math.abs(ch2) >= .2) out.push([ch2 > 0 ? '🚀' : '🌙', ['Visitors are ', (ch2 > 0 ? 'up ' : 'down ') + Math.round(Math.abs(ch2) * 100) + '%', ' versus the previous ' + (win.key === 'today' ? 'day at this time' : 'period') + '.']]); }
+  if (M.unique && !M.unique.empty && !M.unique.noData) {
+    var uBits = ['', plural(M.unique.n, 'unique visitor'), ' ' + period + ' (' + fmt(M.unique.new || 0) + ' new, ' + fmt(M.unique.returning || 0) + ' returning)'];
+    if (M.unique.partial) { uBits.push(', counted since '); uBits.push(uniqueStartLabel((S.resp.data.unique || {}).started)); }
+    uBits.push('.');
+    out.push(['👤', uBits]);
+  }
+  if (P && P.funnel[0] >= 3 && M.funnel[0] >= 3) { var ch2 = (M.funnel[0] - P.funnel[0]) / P.funnel[0]; if (Math.abs(ch2) >= .2) out.push([ch2 > 0 ? '🚀' : '🌙', ['Visits are ', (ch2 > 0 ? 'up ' : 'down ') + Math.round(Math.abs(ch2) * 100) + '%', ' versus the previous ' + (win.key === 'today' ? 'day at this time' : 'period') + '.']]); }
   // spend pace
   var pj = projection(), cap = Number(S.resp.cap_usd) || 50, cpl = costPerLetter();
   out.push(['🪙', ['At this pace the month\'s AI bill lands near ', usd(pj.proj), ' of the ' + usd(cap, 0) + ' cap' + (cpl ? ', about ' + usd(cpl, 3) + ' per letter.' : '.')]]);
@@ -1338,11 +1381,11 @@ function download(name, mime, text) {
   toast('Downloaded ' + name);
 }
 function dailyRows() {
-  var B = S.cur.buckets, head = [B.hourly ? 'hour_et' : 'date_et', 'visitors', 'letters_started', 'letters_sent', 'replies', 'pictures', 'keepsakes', 'share_taps', 'donate_taps'];
+  var B = S.cur.buckets, head = [B.hourly ? 'hour_et' : 'date_et', 'unique_visitors', 'new_visitors', 'returning_visitors', 'visits', 'letters_started', 'letters_sent', 'replies', 'pictures', 'keepsakes', 'share_taps', 'donate_taps'];
   if (!B.hourly) head = head.concat(['letters_processed_server', 'limited_or_paused', 'safety_blocks', 'ai_errors', 'ai_cost_usd']);
   var rows = [head];
   B.keys.forEach(function (k) {
-    var v = k.v, r = [B.hourly ? k.ymd + ' ' + String(et(k.t).h).padStart(2, '0') + ':00' : k.ymd, v.visitors, v.started, v.letters, v.replies, v.pictures, v.keepsakes, v.shares, v.donates];
+    var v = k.v, r = [B.hourly ? k.ymd + ' ' + String(et(k.t).h).padStart(2, '0') + ':00' : k.ymd, B.hourly ? '' : v.unique, B.hourly ? '' : v.uniqueNew, B.hourly ? '' : v.uniqueRet, v.visits, v.started, v.letters, v.replies, v.pictures, v.keepsakes, v.shares, v.donates];
     if (!B.hourly) r = r.concat([v.processed, v.limited, v.blocks, v.errors, v.cost.toFixed(6)]);
     rows.push(r);
   });
@@ -1363,14 +1406,14 @@ function sourceRows() {
 }
 function summaryObj() {
   var M = S.cur, P = S.prev, pj = projection();
-  var pick = function (X) { return X ? { visitors: X.funnel[0], letters_sent: X.letters, replies: X.replies, pictures: X.pictures, keepsakes: X.keepsakes, conversion: +(X.conv * 100).toFixed(1), donate_taps: X.donate, donate_hint: X.hint, ai_cost_usd: +X.cost.toFixed(6), letters_processed: X.srv('req_letter') } : null; };
+  var pick = function (X) { return X ? { unique_visitors: X.unique && !X.unique.noData ? X.unique.n : null, unique_new: X.unique && !X.unique.noData ? X.unique.new : null, unique_returning: X.unique && !X.unique.noData ? X.unique.returning : null, unique_partial: !!(X.unique && X.unique.partial), visits: X.funnel[0], letters_sent: X.letters, replies: X.replies, pictures: X.pictures, keepsakes: X.keepsakes, conversion: +(X.conv * 100).toFixed(1), donate_taps: X.donate, donate_hint: X.hint, ai_cost_usd: +X.cost.toFixed(6), letters_processed: X.srv('req_letter') } : null; };
   return { range: { key: S.win.key, label: S.win.label, from_utc: M.from ? new Date(M.from).toISOString() : null, to_utc: new Date(M.to).toISOString() }, generated: new Date().toISOString(), current: pick(M), previous: pick(P),
     funnel: STEPS.map(function (s, i) { return { step: s.label, tabs: M.funnel[i] }; }), month_spend_usd: +pj.used.toFixed(4), month_projection_usd: +pj.proj.toFixed(2), monthly_cap_usd: Number(S.resp.cap_usd) || 50,
     insights: (S.insights || []).map(insightText) };
 }
 function summaryText() {
   var M = S.cur, o = summaryObj(), c = o.current;
-  var lines = ['🎅 North Pole Quill · ' + S.win.label + ' (' + todayET() + ')', '', '👀 ' + plural(c.visitors, 'visitor') + '  ✉️ ' + plural(c.letters_sent, 'letter') + ' sent  🪶 ' + plural(c.replies, 'reply', 'replies'), '🖍️ ' + plural(c.pictures, 'picture') + '  🖼️ ' + plural(c.keepsakes, 'keepsake') + '  🎯 ' + c.conversion + '% visit → letter', '🪙 AI this month ' + usd(o.month_spend_usd) + ' of ' + usd(o.monthly_cap_usd, 0) + ' (pace ' + usd(o.month_projection_usd) + ')', ''];
+  var lines = ['🎅 North Pole Quill · ' + S.win.label + ' (' + todayET() + ')', '', '👤 ' + (c.unique_visitors == null ? 'unique n/a' : plural(c.unique_visitors, 'unique visitor')) + (c.unique_partial ? ' (since counting began)' : '') + '  👀 ' + plural(c.visits, 'visit') + '  ✉️ ' + plural(c.letters_sent, 'letter') + ' sent  🪶 ' + plural(c.replies, 'reply', 'replies'), '🖍️ ' + plural(c.pictures, 'picture') + '  🖼️ ' + plural(c.keepsakes, 'keepsake') + '  🎯 ' + c.conversion + '% visit → letter', '🪙 AI this month ' + usd(o.month_spend_usd) + ' of ' + usd(o.monthly_cap_usd, 0) + ' (pace ' + usd(o.month_projection_usd) + ')', ''];
   if (M.sources.length) lines.push('Top sources: ' + M.sources.slice(0, 3).map(function (r) { return r.label + ' ' + r.steps[0]; }).join(', '));
   (S.insights || []).slice(0, 4).forEach(function (x) { lines.push('• ' + insightText(x)); });
   return lines.join('\n');
@@ -1393,6 +1436,8 @@ function renderAll() {
   $('#exp-range').textContent = S.win.label;
   var d = S.resp.data;
   $('#foot-meta').textContent = plural(d.event_count, 'event') + ' in range' + (d.truncated ? ' (showing the newest 60,000)' : '') + ' · updated ' + etStamp(S.loadedAt);
+  var startEl = $('#foot-unique-start');
+  if (startEl) startEl.textContent = (d.unique && d.unique.started) ? uniqueStartLabel(d.unique.started) : 'when the first device is recorded';
   var mx = 0; d.events.forEach(function (e) { if (e[0] > mx) mx = e[0]; }); S.lastSeenT = Math.max(S.lastSeenT, mx);
 }
 function compute() {
@@ -1401,6 +1446,22 @@ function compute() {
   var from = w.from != null ? w.from : Math.min(first, etMidnight(todayET())), to = w.live ? Date.now() + 1000 : w.to;
   S.cur = analyze(d.events, S.sess, d.daily, from, to);
   S.prev = w.prev ? analyze(d.events, S.sess, d.daily, w.prev.from, w.prev.to) : null;
+  attachUnique(S.cur, (d.unique || {}).current, (d.unique || {}).days, (d.unique || {}).started);
+  if (S.prev) attachUnique(S.prev, (d.unique || {}).previous, (d.unique || {}).days, (d.unique || {}).started);
+}
+function attachUnique(M, block, days, started) {
+  var noData = !started || !block || block.empty && block.partial;
+  M.unique = block ? { n: Number(block.n) || 0, new: Number(block.new) || 0, returning: Number(block.returning) || 0, partial: !!block.partial, empty: !!block.empty, noData: !!noData } : { n: 0, new: 0, returning: 0, partial: !!started, empty: true, noData: true };
+  if (!days || !M.buckets) return;
+  var by = {};
+  days.forEach(function (r) { by[r.day] = r; });
+  M.buckets.keys.forEach(function (k) {
+    if (M.buckets.hourly) { k.v.unique = 0; k.v.uniqueNew = 0; k.v.uniqueRet = 0; return; }
+    var r = by[k.ymd];
+    k.v.unique = r ? Number(r.n) || 0 : 0;
+    k.v.uniqueNew = r ? Number(r.new) || 0 : 0;
+    k.v.uniqueRet = r ? Number(r.returning) || 0 : 0;
+  });
 }
 var loading = false;
 function load(quiet) {
@@ -1409,7 +1470,9 @@ function load(quiet) {
   S.win = windowFor(S.range);
   var from = S.win.prev ? S.win.prev.from : S.win.from;
   if (!quiet) $('#live-t').textContent = 'Loading…';
-  return post({ action: 'data', token: token, from: from, to: S.win.live ? null : S.win.to }).then(function (r) {
+  var payload = { action: 'data', token: token, from: from, to: S.win.live ? null : S.win.to };
+  if (S.win.prev) payload.split = S.win.from;
+  return post(payload).then(function (r) {
     loading = false;
     if (r.status === 401) { setToken(''); return showLogin('Signed out. Please sign in again.'); }
     if (!r.body || !r.body.ok) { $('#live').classList.add('stale'); $('#live-t').textContent = 'Retrying…'; return; }
