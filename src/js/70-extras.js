@@ -122,7 +122,7 @@ function letterPicture(letter) {
   doc.text({ text: dateLine(letter.ts), hand: 'print', size: size * 0.6, align: 'right', color: INK_SOFT });
   const my = { doc, size, w: W - pad * 2, hand, letter, body: doc.text({ hand, size, gap: size * 0.55, color: INK }) };
   doc.append(my.body, reply.letter); signReplyDoc(my); closeReplyDoc(my, reply, reply.polys);
-  const top = 300, H = Math.ceil(top + doc.height + 250);
+  const top = 300, H = Math.ceil(top + doc.height + 310);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   paperFill(g, W, H);
   g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(22, 22, W - 44, H - 44); g.clip('evenodd');
@@ -137,11 +137,13 @@ function letterPicture(letter) {
   g.font = '700 24px Nunito, Avenir, sans-serif'; g.fillStyle = 'rgba(138,42,32,.85)'; g.fillText('1 Reindeer Lane, North Pole H0H 0H0', W / 2, 204);
   g.strokeStyle = 'rgba(138,42,32,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, 240); g.lineTo(W - pad, 240); g.stroke();
   g.save(); g.translate(pad, top); paintDoc(g, doc, doc.strokes.length, 0); g.restore();
-  sealDraw(g, pad + 70, H - 150, 62);
-  g.textAlign = 'left'; g.fillStyle = 'rgba(21,57,43,.7)'; g.font = '700 22px Nunito, Avenir, sans-serif'; g.fillText('Penned and sealed at North Pole Quill', pad + 160, H - 142);
-  g.font = '700 18px Nunito, Avenir, sans-serif'; g.fillStyle = 'rgba(138,42,32,.75)'; g.fillText('Made free at northpolequill.com', pad + 160, H - 112);
+  sealDraw(g, pad + 70, H - 205, 62);
+  g.textAlign = 'left'; g.fillStyle = 'rgba(21,57,43,.7)'; g.font = '700 24px Nunito, Avenir, sans-serif'; g.fillText('Penned and sealed at North Pole Quill', pad + 160, H - 197);
   const d = new Date(letter.ts || Date.now());
-  drawPostmark(g, W - 200, H - 170, 74, MON3[d.getMonth()] + ' ' + d.getDate());
+  drawPostmark(g, W - 200, H - 225, 74, MON3[d.getMonth()] + ' ' + d.getDate());
+  /* credit line, bottom center: small but readable when the picture is shown at phone width */
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(138,42,32,.88)'; g.font = '800 32px Nunito, Avenir, sans-serif';
+  g.fillText('northpolequill.com', W / 2, H - 78);
   return c;
 }
 function drawPostmark(g, x, y, r, dateStr) {
