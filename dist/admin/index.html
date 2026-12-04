@@ -472,6 +472,11 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           <div class="split" id="don-split" aria-hidden="true"></div>
           <div class="faint" id="don-legend"></div>
         </div>
+        <div style="margin-top:12px">
+          <div class="faint" style="display:flex;justify-content:space-between"><span>More from Dalton taps</span><span id="more-total"></span></div>
+          <div class="split" id="more-split" aria-hidden="true"></div>
+          <div class="faint" id="more-legend"></div>
+        </div>
       </section>
       <section class="card reveal" aria-labelledby="t-health">
         <div class="card-head"><h2 id="t-health"><span class="ico" aria-hidden="true">🩺</span> Workshop health</h2></div>
@@ -762,7 +767,8 @@ var FEATURES = [
 ];
 var SERIES = [
   { k: 'unique', label: 'Unique visitors', c: '#7adcb8' }, { k: 'visits', label: 'Visits', c: '#6fe8c4' }, { k: 'letters', label: 'Letters', c: '#f4c463' },
-  { k: 'pictures', label: 'Pictures', c: '#ff8ab4' }, { k: 'replies', label: 'Replies', c: '#8fb6ff' }
+  { k: 'pictures', label: 'Pictures', c: '#ff8ab4' }, { k: 'replies', label: 'Replies', c: '#8fb6ff' },
+  { k: 'moreTaps', label: 'More from Dalton taps', c: '#d9a8ff' }
 ];
 
 function buildSessions(events) {
@@ -806,11 +812,11 @@ function whyCat(st, why) {
   return 'other';
 }
 function analyze(events, sess, daily, from, to) {
-  var M = { from: from, to: to, counts: {}, sessions: {}, visitors: 0, visits: 0, unique: null, standby: 0, why: {}, donate: { stripe: 0, venmo: 0 }, hint: { shown: 0, click: 0 }, modes: {}, heat: { visitors: [], visits: null, letters: [] }, feat: {}, events: [], server: {}, cost: 0 };
+  var M = { from: from, to: to, counts: {}, sessions: {}, visitors: 0, visits: 0, unique: null, standby: 0, why: {}, donate: { stripe: 0, venmo: 0 }, more: { link: 0, embive: 0, dogdoodles: 0, other: 0 }, hint: { shown: 0, click: 0 }, modes: {}, heat: { visitors: [], visits: null, letters: [] }, feat: {}, events: [], server: {}, cost: 0 };
   for (var w = 0; w < 7; w++) { M.heat.visitors.push(new Array(24).fill(0)); M.heat.letters.push(new Array(24).fill(0)); }
   M.heat.visits = M.heat.visitors;
   var B = bucketsFor(from, to); M.buckets = B; var idx = {};
-  B.keys.forEach(function (k, i) { idx[k.key] = i; k.v = { visits: 0, unique: 0, uniqueNew: 0, uniqueRet: 0, letters: 0, pictures: 0, replies: 0, keepsakes: 0, shares: 0, donates: 0, started: 0, processed: 0, limited: 0, blocks: 0, errors: 0, cost: 0 }; });
+  B.keys.forEach(function (k, i) { idx[k.key] = i; k.v = { visits: 0, unique: 0, uniqueNew: 0, uniqueRet: 0, letters: 0, pictures: 0, replies: 0, keepsakes: 0, shares: 0, donates: 0, moreTaps: 0, started: 0, processed: 0, limited: 0, blocks: 0, errors: 0, cost: 0 }; });
   for (var i = 0; i < events.length; i++) {
     var e = events[i], t = e[0];
     if (t < from || t >= to) continue;
@@ -829,6 +835,8 @@ function analyze(events, sess, daily, from, to) {
     else if (n === 'letter_started') { if (b) b.started++; }
     else if (n === 'donate_hint') { if (p.act === 'click') M.hint.click++; else M.hint.shown++; }
     else if (n === 'donate_click') { if (b) b.donates++; if (p.to === 'venmo') M.donate.venmo++; else M.donate.stripe++; }
+    else if (n === 'more_link') { M.more.link++; }
+    else if (n === 'more_click') { if (b) b.moreTaps++; if (p.to === 'embive' || p.to === 'dogdoodles') M.more[p.to]++; else M.more.other++; }
     var f = M.feat[n] || (M.feat[n] = { n: 0, s: {} }); f.n++; f.s[sid] = 1;
   }
   M.pictures = (M.counts.picture_drawn || 0) + (M.counts.photo_chosen || 0);
@@ -1196,6 +1204,11 @@ function renderMoney() {
   $('#don-total').textContent = plural(taps, 'tap');
   var sp = $('#don-split'); sp.textContent = '';
   [[M.donate.stripe, '#8fb6ff'], [M.donate.venmo, '#6fe8c4']].forEach(function (x) { var i = el('i'); i.style.background = x[1]; i.style.width = (taps ? x[0] / taps * 100 : 0) + '%'; sp.appendChild(i); });
+  var mt = M.more.embive + M.more.dogdoodles + M.more.other;
+  $('#more-total').textContent = plural(mt, 'project tap');
+  var ms = $('#more-split'); ms.textContent = '';
+  [[M.more.embive, '#d9a8ff'], [M.more.dogdoodles, '#f4c463'], [M.more.other, '#8fb6ff']].forEach(function (x) { var i = el('i'); i.style.background = x[1]; i.style.width = (mt ? x[0] / mt * 100 : 0) + '%'; ms.appendChild(i); });
+  $('#more-legend').textContent = 'Embive ' + fmt(M.more.embive) + ' · Dog Doodles ' + fmt(M.more.dogdoodles) + (M.more.other ? ' · other ' + fmt(M.more.other) : '') + ' · "More from Dalton" link ' + fmt(M.more.link) + (mt || M.more.link ? '' : ' · no taps yet') + '. Taps, not visitors.';
   $('#don-legend').textContent = 'Stripe ' + fmt(M.donate.stripe) + ' · Venmo ' + fmt(M.donate.venmo) + (taps ? '' : ' · no taps yet') + '. Taps, not dollars.';
 }
 
@@ -1250,6 +1263,8 @@ var FEED = {
   nicelist_opened: ['📜', function () { return 'Someone checked the Nice List'; }],
   tour_started: ['🧭', function () { return 'A grown-up took the tour'; }],
   legal_opened: ['📄', function (s, p) { return 'Someone read the ' + (p.which === 'terms' ? 'terms' : 'privacy policy'); }],
+  more_link: ['👨‍👧', function () { return 'A grown-up tapped "More from Dalton"'; }],
+  more_click: ['🔗', function (s, p) { return 'Someone tapped ' + (p.to === 'embive' ? 'Embive' : p.to === 'dogdoodles' ? 'Dog Doodles Co' : 'a project') + ' in More from Dalton'; }],
   wishlist_copied: ['📝', function () { return 'A wish list was copied'; }]
 };
 function renderFeed() {
@@ -1381,11 +1396,11 @@ function download(name, mime, text) {
   toast('Downloaded ' + name);
 }
 function dailyRows() {
-  var B = S.cur.buckets, head = [B.hourly ? 'hour_et' : 'date_et', 'unique_visitors', 'new_visitors', 'returning_visitors', 'visits', 'letters_started', 'letters_sent', 'replies', 'pictures', 'keepsakes', 'share_taps', 'donate_taps'];
+  var B = S.cur.buckets, head = [B.hourly ? 'hour_et' : 'date_et', 'unique_visitors', 'new_visitors', 'returning_visitors', 'visits', 'letters_started', 'letters_sent', 'replies', 'pictures', 'keepsakes', 'share_taps', 'donate_taps', 'more_taps'];
   if (!B.hourly) head = head.concat(['letters_processed_server', 'limited_or_paused', 'safety_blocks', 'ai_errors', 'ai_cost_usd']);
   var rows = [head];
   B.keys.forEach(function (k) {
-    var v = k.v, r = [B.hourly ? k.ymd + ' ' + String(et(k.t).h).padStart(2, '0') + ':00' : k.ymd, B.hourly ? '' : v.unique, B.hourly ? '' : v.uniqueNew, B.hourly ? '' : v.uniqueRet, v.visits, v.started, v.letters, v.replies, v.pictures, v.keepsakes, v.shares, v.donates];
+    var v = k.v, r = [B.hourly ? k.ymd + ' ' + String(et(k.t).h).padStart(2, '0') + ':00' : k.ymd, B.hourly ? '' : v.unique, B.hourly ? '' : v.uniqueNew, B.hourly ? '' : v.uniqueRet, v.visits, v.started, v.letters, v.replies, v.pictures, v.keepsakes, v.shares, v.donates, v.moreTaps];
     if (!B.hourly) r = r.concat([v.processed, v.limited, v.blocks, v.errors, v.cost.toFixed(6)]);
     rows.push(r);
   });
@@ -1406,7 +1421,7 @@ function sourceRows() {
 }
 function summaryObj() {
   var M = S.cur, P = S.prev, pj = projection();
-  var pick = function (X) { return X ? { unique_visitors: X.unique && !X.unique.noData ? X.unique.n : null, unique_new: X.unique && !X.unique.noData ? X.unique.new : null, unique_returning: X.unique && !X.unique.noData ? X.unique.returning : null, unique_partial: !!(X.unique && X.unique.partial), visits: X.funnel[0], letters_sent: X.letters, replies: X.replies, pictures: X.pictures, keepsakes: X.keepsakes, conversion: +(X.conv * 100).toFixed(1), donate_taps: X.donate, donate_hint: X.hint, ai_cost_usd: +X.cost.toFixed(6), letters_processed: X.srv('req_letter') } : null; };
+  var pick = function (X) { return X ? { unique_visitors: X.unique && !X.unique.noData ? X.unique.n : null, unique_new: X.unique && !X.unique.noData ? X.unique.new : null, unique_returning: X.unique && !X.unique.noData ? X.unique.returning : null, unique_partial: !!(X.unique && X.unique.partial), visits: X.funnel[0], letters_sent: X.letters, replies: X.replies, pictures: X.pictures, keepsakes: X.keepsakes, conversion: +(X.conv * 100).toFixed(1), donate_taps: X.donate, donate_hint: X.hint, more_from_dalton: X.more, ai_cost_usd: +X.cost.toFixed(6), letters_processed: X.srv('req_letter') } : null; };
   return { range: { key: S.win.key, label: S.win.label, from_utc: M.from ? new Date(M.from).toISOString() : null, to_utc: new Date(M.to).toISOString() }, generated: new Date().toISOString(), current: pick(M), previous: pick(P),
     funnel: STEPS.map(function (s, i) { return { step: s.label, tabs: M.funnel[i] }; }), month_spend_usd: +pj.used.toFixed(4), month_projection_usd: +pj.proj.toFixed(2), monthly_cap_usd: Number(S.resp.cap_usd) || 50,
     insights: (S.insights || []).map(insightText) };

@@ -189,6 +189,23 @@ function renderMailbox() {
 const FRIENDS = [
   { name: 'Shelf & Sage', text: 'Free Letter to Santa printable', href: 'https://shelfandsage.com/letter-to-santa-printable' },
 ];
+/* "More things built by Dalton", grown-ups area only. One object adds a project. */
+const MORE_UTM = 'utm_source=northpolequill&utm_medium=referral&utm_campaign=more_from_dalton';
+const MORE_PROJECTS = [
+  { id: 'embive', name: 'Embive', href: 'https://embive.com', text: 'A free app I built for myself, because I\'m terrible at remembering occasions, getting gifts, and doing those things for people. It reminds me of every occasion, gives gift ideas, and nudges me to do the little things. On the App Store and Google Play.' },
+  { id: 'dogdoodles', name: 'Dog Doodles Co', href: 'https://dogdoodlesco.com', text: 'Funny dog pun shirts. It started with a Shih Tzu shirt I made for a Secret Santa.' },
+];
+function moreHref(href) { return href + (href.includes('?') ? '&' : '?') + MORE_UTM; }
+function renderMore() {
+  const list = $('#g-more-list'); if (!list) return;
+  list.textContent = '';
+  for (const p of MORE_PROJECTS) {
+    const a = el('a', { href: moreHref(p.href), target: '_blank', rel: 'noopener', text: p.name });
+    const tap = () => Track.ev('more_click', { to: p.id });
+    a.addEventListener('click', tap); a.addEventListener('auxclick', tap);
+    list.append(el('li', null, [el('div', { class: 'more-name' }, [a]), el('p', { text: p.text })]));
+  }
+}
 let gateAnswer = 0, grownFocus = null;
 function renderFriends() {
   const box = $('#g-friends'), list = $('#g-friends-list');
@@ -211,11 +228,12 @@ function openGrown(opts) {
   else renderGrown();
 }
 function focusGrownTarget() {
-  if (grownFocus !== 'cocoa') return;
-  const n = $('#g-cocoa');
+  if (grownFocus !== 'cocoa' && grownFocus !== 'more') return;
+  const n = $(grownFocus === 'more' ? '#g-more' : '#g-cocoa');
   if (!n || $('#grown').hidden) return;
+  const more = grownFocus === 'more';
   grownFocus = null;
-  setTimeout(() => n.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }), 50);
+  setTimeout(() => { n.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }); if (more) n.focus({ preventScroll: true }); }, 50);
 }
 function quillHintSeen() {
   try { return sessionStorage.getItem('npp:quillhint') === '1'; } catch (e) { return true; }
@@ -239,12 +257,16 @@ function openGrownDonate() {
   Track.ev('donate_hint', { act: 'click' });
   openGrown({ focus: 'cocoa' });
 }
+function openGrownMore() {
+  Track.ev('more_link');
+  openGrown({ focus: 'more' });
+}
 function syncSettings() {
   for (const seg of $$('[data-setting]')) for (const b of $$('.seg-btn', seg)) b.setAttribute('aria-checked', (S.settings[seg.dataset.setting] || 'daily') === b.dataset.val);
 }
 function renderGrown() {
   $('#gate').hidden = true; $('#grown').hidden = false;
-  renderFriends();
+  renderFriends(); renderMore();
   let seen = false; for (const l of S.letters) if (l.reply && /^heads up/i.test(l.reply.note || '') && !l.noteSeen) { l.noteSeen = true; seen = true; } if (seen) { saveLetters(); updateHeadsUp(); }
   syncKnowsForm(); syncSettings();
   const wl = $('#g-wishes'); wl.textContent = '';
@@ -298,6 +320,7 @@ function initExtras() {
   $('#grown-back').addEventListener('click', () => show('home'));
   $('#btn-cert-save').addEventListener('click', () => offerPicture($('#cert'), 'nice-list-certificate.png', 'Nice List certificate'));
   $('#btn-list-back').addEventListener('click', () => { if (listLetter) openReply(listLetter, {}); else show('home'); });
+  const moreGo = $('#btn-more'); if (moreGo) moreGo.addEventListener('click', openGrownMore);
   const hintGo = $('#quill-hint-go'), hintHide = $('#quill-hint-hide');
   if (hintGo) hintGo.addEventListener('click', openGrownDonate);
   if (hintHide) hintHide.addEventListener('click', () => { hideQuillHint(); markQuillHint(); });

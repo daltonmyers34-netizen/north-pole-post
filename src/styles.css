@@ -354,6 +354,14 @@ p { margin: 0; }
 .gletters .gl-tx { font-size: .92rem; color: var(--snow-dim); font-style: italic; }
 .gletters .gl-actions { display: flex; gap: 4px 16px; flex-wrap: wrap; }
 .gletters .linkbtn { padding: 6px 0; }
+.more-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.more-list li { padding: 8px 0; border-bottom: 1px solid rgba(238,243,255,.12); }
+.more-list li:last-child { border-bottom: 0; }
+.more-list .more-name { font-weight: 800; }
+.more-list .more-name a { display: inline-block; min-height: 32px; line-height: 32px; text-underline-offset: 3px; }
+.more-list p { margin: 0; color: var(--snow-dim); font-size: .92rem; line-height: 1.4; max-width: none; }
+#g-more:focus { outline: none; }
+#g-more:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .friends { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
 .friends li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 14px; min-height: var(--tap); padding: 4px 0; border-bottom: 1px solid rgba(238,243,255,.12); }
 .friends li:last-child { border-bottom: 0; }

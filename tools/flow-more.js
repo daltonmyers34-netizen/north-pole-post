@@ -1,0 +1,73 @@
+// Tests "More things built by Dalton" (grown-ups only), the after-reply link, click tracking and the keepsake credit.
+// Usage: node tools/flow-more.js <width> <height> <tag> [shotsDir]
+const { open } = require('./harness');
+const path = require('path');
+const [,, W = '390', H = '844', tag = 'm', dir = path.join(__dirname, '..', 'shots')] = process.argv;
+const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('ok  ' + m); };
+(async () => {
+  const t = await open({ width: +W, height: +H, mockOpts: { tick: 5, chunk: 60, doodleDelay: 300 } });
+  const p = t.page;
+  await p.context().route(/^https?:\/\/(?!file)(?!fonts\.)/, (r) => r.abort());
+  await p.waitForTimeout(1200);
+  await p.evaluate(() => { window.__ev = []; const o = Track.ev; Track.ev = (n, pr) => { window.__ev.push([n, pr || null]); return o(n, pr); }; });
+  const shot = (n, o = {}) => t.shot(tag + '-' + n, Object.assign({ path: path.join(dir, tag + '-' + n + '.png') }, o));
+  await p.click('#cta-write'); await p.waitForTimeout(800);
+  await p.fill('#letter-text', 'Dear Santa,\n\nThis is a layout test only. I would like snow on Christmas.');
+  await p.fill('#kid-name', 'Test');
+  await p.click('#btn-send');
+  await p.waitForSelector('#v-reply:not([hidden])', { timeout: 30000 });
+  await p.waitForTimeout(800);
+  await p.click('#btn-faster').catch(() => {});
+  await p.waitForSelector('#after:not([hidden])', { timeout: 120000 });
+  await p.waitForTimeout(1200);
+  await shot('after-reply', { fullPage: true });
+  const kidSees = await p.evaluate(() => document.body.innerText.toLowerCase());
+  assert(await p.isVisible('#btn-more'), 'after-reply "More from Dalton" link visible');
+  const grownVisibleBefore = await p.evaluate(() => !document.querySelector('#v-grown').hidden);
+  assert(!grownVisibleBefore && !(await p.isVisible('#g-more')), 'More section not shown on the kid screens');
+  // Open the section through the grown-up gate
+  await p.click('#btn-more'); await p.waitForTimeout(600);
+  assert(await p.isVisible('#gate'), 'link goes through the grown-up gate');
+  await shot('gate');
+  const ans = await p.evaluate(() => gateAnswer);
+  await p.fill('#gate-answer', String(ans));
+  if (await p.isVisible('#gate-check')) await p.check('#gate-check');
+  await p.click('#gate-form button[type=submit]');
+  await p.waitForSelector('#grown:not([hidden])', { timeout: 5000 });
+  await p.waitForTimeout(900);
+  assert(await p.isVisible('#g-more'), 'More section visible in grown-ups');
+  const inView = await p.evaluate(() => { const r = document.querySelector('#g-more').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+  assert(inView, 'page scrolled to the section');
+  await shot('section');
+  await p.evaluate(() => document.querySelector('#g-more').scrollIntoView({ block: 'center' }));
+  await p.waitForTimeout(300);
+  await shot('section-centered');
+  const links = await p.$$eval('#g-more-list a', (as) => as.map((a) => ({ href: a.href, target: a.target, rel: a.rel, text: a.textContent })));
+  console.log(JSON.stringify(links));
+  const UTM = 'utm_source=northpolequill&utm_medium=referral&utm_campaign=more_from_dalton';
+  assert(links.length === 2 && links[0].href === 'https://embive.com/?' + UTM && links[1].href === 'https://dogdoodlesco.com/?' + UTM, 'both links go to the right place with UTM');
+  assert(links.every((l) => l.target === '_blank' && /noopener/.test(l.rel)), 'links open in a new tab with rel=noopener');
+  assert((await p.textContent('#g-more')).includes("I'm terrible at remembering occasions"), 'copy present');
+  for (const a of await p.$$('#g-more-list a')) { const [pop] = await Promise.all([p.waitForEvent('popup').catch(() => null), a.click()]); if (pop) await pop.close().catch(() => {}); }
+  const ev = await p.evaluate(() => window.__ev);
+  console.log(JSON.stringify(ev.filter((e) => /^more_/.test(e[0]))));
+  assert(ev.filter((e) => e[0] === 'more_link').length === 1, 'more_link tracked once');
+  assert(ev.some((e) => e[0] === 'more_click' && e[1].to === 'embive') && ev.some((e) => e[0] === 'more_click' && e[1].to === 'dogdoodles'), 'more_click tracked for each project, counts only');
+  assert(ev.filter((e) => e[0] === 'more_click').every((e) => Object.keys(e[1]).join() === 'to'), 'more_click carries only a project id');
+  const overflow = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  assert(!overflow, 'no horizontal overflow');
+  // letter flow still works: back to the reply, save a keepsake
+  await p.evaluate(() => openMailbox()); await p.waitForTimeout(300);
+  await p.click('.envcard'); await p.waitForSelector('#after:not([hidden])', { timeout: 60000 }).catch(() => {});
+  await p.waitForTimeout(800);
+  await p.evaluate(() => { const l = S.letters[S.letters.length - 1]; window.__kc = letterPicture(l); });
+  const dims = await p.evaluate(() => [__kc.width, __kc.height]);
+  const png = await p.evaluate(() => __kc.toDataURL('image/png'));
+  require('fs').writeFileSync(path.join(dir, tag + '-keepsake.png'), Buffer.from(png.split(',')[1], 'base64'));
+  console.log('keepsake', dims);
+  await p.evaluate(() => saveLetterPicture(S.letters[S.letters.length - 1])); await p.waitForTimeout(1200);
+  await shot('keepsake-modal');
+  console.log('errors', t.errors);
+  assert(!t.errors.filter((e) => !/Failed to load resource|net::ERR/.test(e)).length, 'no page errors');
+  await t.browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });
