@@ -882,7 +882,7 @@ body.tour-open { overscroll-behavior: none; }
             <button class="linkbtn" id="btn-replay" type="button">Watch Santa write it again</button>
             <button class="linkbtn" id="btn-save" type="button">Save a keepsake</button>
             <button class="linkbtn" id="btn-yours" type="button">See your letter</button>
-            <button class="linkbtn" id="btn-more" type="button">More from Dalton <span class="sr-only">(for grown-ups)</span></button>
+            <button class="linkbtn" id="btn-more" type="button">More from the creator <span class="sr-only">(for grown-ups)</span></button>
             <button class="linkbtn" data-home type="button">Back to the start</button>
           </div>
           <p class="standby" id="standby-note" hidden></p>
@@ -1128,8 +1128,8 @@ body.tour-open { overscroll-behavior: none; }
           </section>
 
           <section class="panel" id="g-more" aria-labelledby="more-title" tabindex="-1">
-            <h3 id="more-title">More things built by Dalton</h3>
-            <p>Hi! I'm Dalton, a dad in Finksburg. I built North Pole Quill for my daughter. Here's what else I've made:</p>
+            <h3 id="more-title">More from this site's creator</h3>
+            <p>Hi! I'm the person who made North Pole Quill, a dad in Finksburg. I built it for my daughter. Here's what else I've made:</p>
             <ul class="more-list" id="g-more-list"></ul>
           </section>
 
@@ -4305,7 +4305,7 @@ function renderMailbox() {
 const FRIENDS = [
   { name: 'Shelf & Sage', text: 'Free Letter to Santa printable', href: 'https://shelfandsage.com/letter-to-santa-printable' },
 ];
-/* "More things built by Dalton", grown-ups area only. One object adds a project. */
+/* "More from this site's creator", grown-ups area only. One object adds a project. */
 const MORE_UTM = 'utm_source=northpolequill&utm_medium=referral&utm_campaign=more_from_dalton';
 const MORE_PROJECTS = [
   { id: 'embive', name: 'Embive', href: 'https://embive.com', text: 'A free app I built for myself, because I\'m terrible at remembering occasions, getting gifts, and doing those things for people. It reminds me of every occasion, gives gift ideas, and nudges me to do the little things. On the App Store.' },

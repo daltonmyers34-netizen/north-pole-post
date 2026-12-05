@@ -1,4 +1,4 @@
-// Tests "More things built by Dalton" (grown-ups only), the after-reply link, click tracking and the keepsake credit.
+// Tests "More from this site's creator" (grown-ups only), the after-reply link, click tracking and the keepsake credit.
 // Usage: node tools/flow-more.js <width> <height> <tag> [shotsDir]
 const { open } = require('./harness');
 const path = require('path');
@@ -22,7 +22,8 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.waitForTimeout(1200);
   await shot('after-reply', { fullPage: true });
   const kidSees = await p.evaluate(() => document.body.innerText.toLowerCase());
-  assert(await p.isVisible('#btn-more'), 'after-reply "More from Dalton" link visible');
+  assert(await p.isVisible('#btn-more'), 'after-reply "More from the creator" link visible');
+  assert((await p.textContent('#btn-more')).includes('More from the creator') && !(await p.textContent('#btn-more')).includes('Dalton'), 'after-reply link uses creator wording');
   const grownVisibleBefore = await p.evaluate(() => !document.querySelector('#v-grown').hidden);
   assert(!grownVisibleBefore && !(await p.isVisible('#g-more')), 'More section not shown on the kid screens');
   // Open the section through the grown-up gate
@@ -47,7 +48,11 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   const UTM = 'utm_source=northpolequill&utm_medium=referral&utm_campaign=more_from_dalton';
   assert(links.length === 2 && links[0].href === 'https://embive.com/?' + UTM && links[1].href === 'https://dogdoodlesco.com/?' + UTM, 'both links go to the right place with UTM');
   assert(links.every((l) => l.target === '_blank' && /noopener/.test(l.rel)), 'links open in a new tab with rel=noopener');
-  assert((await p.textContent('#g-more')).includes("I'm terrible at remembering occasions"), 'copy present');
+  const moreText = await p.textContent('#g-more');
+  assert(moreText.includes("More from this site's creator"), 'section heading uses creator wording');
+  assert(moreText.includes("I'm the person who made North Pole Quill"), 'intro names the creator, not Dalton');
+  assert(!moreText.includes('Dalton'), 'section copy does not name Dalton');
+  assert(moreText.includes("I'm terrible at remembering occasions"), 'copy present');
   for (const a of await p.$$('#g-more-list a')) { const [pop] = await Promise.all([p.waitForEvent('popup').catch(() => null), a.click()]); if (pop) await pop.close().catch(() => {}); }
   const ev = await p.evaluate(() => window.__ev);
   console.log(JSON.stringify(ev.filter((e) => /^more_/.test(e[0]))));
