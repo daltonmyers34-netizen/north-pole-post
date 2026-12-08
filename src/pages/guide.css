@@ -134,6 +134,10 @@ h1, h2, h3 {
   box-shadow: 0 12px 28px rgba(21, 57, 43, .18);
 }
 .figure figcaption { margin-top: 8px; font-size: .9rem; color: #3d5348; max-width: 68ch; }
+.tablewrap { overflow-x: auto; margin: 0 0 1.1em; }
+.sheet table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 640px; }
+.sheet th, .sheet td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid rgba(143, 31, 24, .22); }
+.sheet th { color: var(--red-deep); font-size: .8rem; letter-spacing: .02em; }
 @media (max-width: 560px) {
   .topnav { gap: 4px 12px; }
   .wordmark { font-size: 1.05rem; }

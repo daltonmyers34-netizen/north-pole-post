@@ -38,6 +38,10 @@ let view = 'home', mode = 'type', photoBlob = null, heroScribe = null, R = null,
 let legalFrom = '';
 let welcomeNext = null, sessionAgreed = false, globeShakes = 0, markTaps = 0;
 
+const VIEW_TITLES = {
+  privacy: 'Privacy policy of North Pole Quill (northpolequill.com) | GHDM LLC',
+  terms: 'Terms of North Pole Quill (northpolequill.com) | GHDM LLC',
+};
 function show(name) {
   // Fallback: if the agreement is missing (storage cleared mid-visit), ask before writing starts.
   if (name === 'write' && !agreed()) { openWelcome(() => show('write')); return; }
@@ -47,6 +51,7 @@ function show(name) {
   if (view === 'advent' && name !== 'advent' && jokeScribe) jokeScribe.stop();
   for (const v of $$('.view')) v.hidden = v.dataset.view !== name;
   view = name;
+  document.title = VIEW_TITLES[name] || 'North Pole Quill: a free website where a child writes to Santa and gets a reply';
   const el2 = $('#v-' + name); el2.classList.remove('entering'); void el2.offsetWidth; el2.classList.add('entering');
   Scene.setMode(name === 'home');
   window.scrollTo(0, 0);

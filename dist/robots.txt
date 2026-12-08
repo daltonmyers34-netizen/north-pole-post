@@ -3,5 +3,8 @@ Allow: /
 Allow: /for-parents/
 Allow: /draw-or-photo-letter-to-santa/
 Allow: /safe-ai-santa-letter/
+Allow: /best-letter-to-santa-websites/
+Allow: /privacy/
+Allow: /llms.txt
 
 Sitemap: https://northpolequill.com/sitemap.xml

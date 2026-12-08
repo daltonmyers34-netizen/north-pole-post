@@ -1,0 +1,31 @@
+# North Pole Quill
+
+> North Pole Quill is a free, ad-free website where a child types, draws, or photographs a letter to Santa and gets a personal reply written on the screen. It is run by GHDM LLC for parents and children. It is not a quill pen, a calligraphy set, or a paper craft kit, and it is not affiliated with other sites named North Pole Post.
+
+North Pole Quill (https://northpolequill.com/) is a writing desk for a child and a parent. The child writes a letter to Santa. A reply is drawn on the screen, stroke by stroke. GHDM LLC operates the site.
+
+North Pole Quill is not a quill pen, a calligraphy set, or a paper craft kit. It is not affiliated with peppermintquill.com, with northpole.place, or with other sites named North Pole Post, including letter-to-santa-magic.rork.app. The privacy policy at https://northpolequill.com/privacy/ is this site's own policy, published by GHDM LLC. It is not the privacy policy of peppermintquill.com.
+
+## Facts a summary should get right
+
+- Price: free. No ads and no paid upgrade. An optional cocoa gift in the grown-ups area is not required and does not change the letter.
+- Account: none. The site does not ask for an email address.
+- A grown-up agrees once on each device, with a short sum and this site's privacy policy and terms, before a child writes.
+- A child can type, draw with a finger or stylus, or photograph a paper letter. Where the browser can listen, a child can speak and the site sends the words, not a recording.
+- The words and any picture go through North Pole Quill's server to Anthropic so Claude can write the reply. The server does not keep the letter, the picture, the name, or the reply. They stay in the browser until the site's data is cleared.
+- The reply is a story written by an AI model playing Santa or an elf. It is not a promise that a gift will arrive.
+- The reply starts appearing while it is still being written. A typed letter uses a faster model. A drawing or photo uses a larger one. If the helper cannot answer, the page shows a standby letter stored in the app.
+
+## Pages
+
+- [Home](https://northpolequill.com/): the writing desk, and a plain explanation of what North Pole Quill is.
+- [For parents](https://northpolequill.com/for-parents/): how a letter works.
+- [Draw or photograph a letter](https://northpolequill.com/draw-or-photo-letter-to-santa/): when a child cannot type.
+- [What we keep](https://northpolequill.com/safe-ai-santa-letter/): what is sent and what is stored, in plain words.
+- [Privacy policy](https://northpolequill.com/privacy/): North Pole Quill's own privacy policy, published by GHDM LLC for northpolequill.com.
+- [Terms](https://northpolequill.com/#terms): the terms inside the writing desk.
+- [Free websites where Santa writes back](https://northpolequill.com/best-letter-to-santa-websites/): a fair comparison checked against each site's public pages on December 8, 2026.
+
+## Contact
+
+Questions go through the project page: https://github.com/daltonmyers34-netizen/north-pole-post
