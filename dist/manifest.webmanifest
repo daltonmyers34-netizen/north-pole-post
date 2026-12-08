@@ -1,7 +1,7 @@
 {
   "name": "North Pole Quill",
   "short_name": "NP Quill",
-  "description": "Write a letter to Santa and watch his quill write back, stroke by stroke.",
+  "description": "North Pole Quill is a free, ad-free website where a child types, draws, or photographs a letter to Santa and gets a personal reply. It is not a quill pen or a craft kit.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
