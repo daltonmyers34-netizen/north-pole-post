@@ -32,6 +32,9 @@ const ABOUT = [
 ];
 const ABOUT_NOT = 'North Pole Quill is not a quill pen, a calligraphy set, or a paper craft kit, and it is not affiliated with other sites named North Pole Post.';
 
+const TODDLER_Q = 'Can a toddler or preschooler who can\'t write yet use North Pole Quill?';
+const TODDLER_A = 'Yes. No typing is needed. A child can draw or scribble on the screen with a finger or a stylus, and a scribble is enough. A grown-up can photograph a paper drawing. Under Who writes back, choose Santa or an elf. The reply is written on the screen, so a grown-up can read it aloud. When the device can speak, Read it to me reads it aloud too. Please use a first name only, or leave the name blank, and leave out a last name, address, school, and phone number. North Pole Quill is free, it shows no ads, and there is no account. A grown-up agrees once on the device before a child starts. A grown-up can optionally buy the elves cocoa from the grown-ups area. That gift is not required, and it does not change what a child can do. How to do it is at https://northpolequill.com/draw-or-photo-letter-to-santa/.';
+
 const HOME_FAQS = [
   {
     q: 'What is North Pole Quill?',
@@ -52,6 +55,10 @@ const HOME_FAQS = [
   {
     q: 'Can my child draw a letter instead of typing?',
     a: 'Yes. A child can draw on the screen with a finger or a stylus, or a grown-up can photograph a letter written on paper. Where the browser supports speech recognition, a child can also speak and the words are written into the letter. Nothing is mailed. How to do it is at https://northpolequill.com/draw-or-photo-letter-to-santa/.',
+  },
+  {
+    q: TODDLER_Q,
+    a: TODDLER_A,
   },
   {
     q: 'How fast is the reply?',
@@ -350,7 +357,7 @@ function renderPage(page, origin) {
   <article class="sheet">
     <p class="kicker">${esc(page.kicker)}</p>
     <h1>${esc(page.h1)}</h1>
-    ${page.intro.map((p) => `<p>${esc(p)}</p>`).join('\n    ')}
+    ${page.intro.map((p) => `<p>${esc(p)}</p>`).join('\n    ')}${page.lead ? '\n    ' + renderBlocks(page.lead) : ''}
     ${figure}
     ${renderBlocks(page.blocks)}
     ${renderFaqs(page.faqs)}
@@ -401,6 +408,9 @@ function assertPage(html, page) {
       if (!html.includes(esc(item.name)) || !html.includes('<p>' + esc(item.description) + '</p>')) throw new Error(page.slug + ' list item not visible: ' + item.name);
     });
   }
+  (page.lead || []).concat(page.blocks).forEach((b) => {
+    if (b.h2 && !html.includes('<h2>' + esc(b.h2) + '</h2>')) throw new Error(page.slug + ' heading not visible: ' + b.h2);
+  });
   page.faqs.items.forEach((item, i) => {
     if (faq.mainEntity[i].name !== item.q) throw new Error(page.slug + ' question drift');
     if (faq.mainEntity[i].acceptedAnswer.text !== item.a.join('\n\n')) throw new Error(page.slug + ' answer drift');
@@ -469,7 +479,7 @@ const COMPARE = [
     url: 'https://www.uspsoperationsanta.com/',
     description: 'USPS Operation Santa is a mail program, not an instant reply on a screen: a family mails a letter, and USPS says a response is not guaranteed.',
     more: [
-      'The United States Postal Service runs it. For 2026, USPS said letters could be mailed from September 14 to Santa Claus, 123 Elf Road, North Pole, 88888, and had to be postmarked by December 5. As of ' + CHECKED + ', that postmark date has passed. Adoption opened November 16 and closes December 12 at 8pm ET. A letter needs a valid return address, the writer\'s first and last names, correct postage, and to be mailed through the Postal Service. Last names are not shown on the website. USPS says personal details are removed before a letter is posted, a verified person may adopt one and send a gift, and there is no guarantee a letter is posted, adopted, or answered. The program is for the continental United States, Hawaii, and Puerto Rico.',
+      'The United States Postal Service runs it. For 2026, USPS said letters could be mailed from September 14 to Santa Claus, 123 Elf Road, North Pole, 88888, and had to be postmarked by December 5. As of ' + CHECKED + ', that postmark date has passed. Adoption of letters ran from November 16 through December 12 at 8pm ET. A letter needs a valid return address, the writer\'s first and last names, correct postage, and to be mailed through the Postal Service. Last names are not shown on the website. USPS says personal details are removed before a letter is posted, a verified person may adopt one and send a gift, and there is no guarantee a letter is posted, adopted, or answered. The program is for the continental United States, Hawaii, and Puerto Rico.',
       'Sources: https://www.uspsoperationsanta.com/how and https://www.uspsoperationsanta.com/faqs, checked ' + CHECKED + '.',
     ],
   },
@@ -574,7 +584,7 @@ const pages = [
     crumb: 'Draw or photo',
     kicker: 'When typing is hard',
     title: 'Draw, say, or photograph a letter to Santa | North Pole Quill',
-    description: pageDescription('A child who cannot type yet can draw on the screen, say the words where the browser allows, or photograph a paper letter.'),
+    description: pageDescription('Best for toddlers and preschoolers who cannot type yet: a child can draw or scribble on the screen, or a grown-up can photograph a paper drawing.'),
     h1: 'Draw, say, or photograph a letter to Santa',
     intro: [
       'North Pole Quill (northpolequill.com) lets a child send a letter without typing it. Draw on the screen, say the words where the browser can listen, or photograph a letter on paper. The reply appears on the page, written by a quill. Nothing is put in the mail.',
@@ -587,6 +597,18 @@ const pages = [
       alt: 'The North Pole Quill writing page with Write and draw selected, a blank sheet, and pen, crayon, glitter, and eraser tools.',
       caption: 'Write and draw: a finger or a stylus on the page, with pen, crayon, glitter, and eraser.',
     },
+    lead: [
+      { h2: 'Best for toddlers and preschoolers (ages 2-5)' },
+      { p: 'No typing is needed. A toddler or preschooler who cannot write yet can send a letter here, with a grown-up beside them. The first time the site opens on a device, a grown-up answers a short sum and agrees to the privacy policy and the terms.' },
+      { ul: [
+        'A child can draw or scribble on the screen with a finger or a stylus. Choose Write and draw. A scribble is enough. The page needs a mark, not typed words.',
+        'A grown-up can photograph a paper drawing. Choose Photo, then Choose a photo.',
+        'Under Who writes back, choose Santa or an elf.',
+        'The reply is written on the screen, so a grown-up can read it aloud. When the device can speak, Read it to me reads it aloud too.',
+        'Use a first name only, under From, or leave that box blank. Please leave out a last name, address, school, and phone number.',
+        'North Pole Quill is free. It shows no ads, and there is no account. A grown-up can optionally buy the elves cocoa from the grown-ups area. That gift is not required, and it does not change what a child can do.',
+      ] },
+    ],
     blocks: [
       { h2: 'Draw it on the screen' },
       { ol: [
@@ -609,14 +631,23 @@ const pages = [
       { p: 'Please photograph the letter, not a person. Leave last names, addresses, school names, and phone numbers off the paper.' },
       { h2: 'What your child sees next' },
       { p: 'On the screen, the letter goes up the chimney, through the northern lights, into the elf sorting room, and onto Santa\'s desk. Then the quill writes the reply. Faster speeds the quill up. Finish shows the rest at once. Read it to me reads it aloud when the device can speak. Save a keepsake saves a picture of the reply, with an airmail border and a North Pole postmark.' },
+      { h2: 'How the AI reply works' },
+      { p: 'An AI model playing Santa, or a workshop elf if the child chooses one, writes a reply to the letter that was sent. A quill then draws that reply on the screen, stroke by stroke. The words and any picture are sent through North Pole Quill\'s server to Anthropic, the company that makes Claude, so the model can write the reply. The server sends the reply back to this device and does not keep a copy of the letter, the picture, the name, or the reply. Anthropic processes that content under its own terms. A drawing or a photo is sent as one JPEG. It is a story, not a promise from Santa, and not a promise that any gift will arrive. The model is instructed not to promise a specific present and not to ask for a last name, address, school, or phone number. If the helper cannot answer, the page shows a standby letter that is stored in the app. The model can misunderstand a drawing or miss a detail. Please read the reply, and any note that begins with HEADS UP, so a conversation can happen at home. The site is not a counselor, a doctor, or an emergency service.' },
+      { h2: 'What happens to the letter' },
+      { p: 'Please use a first name only, and leave out a last name, address, school, and phone number. North Pole Quill does not store letter text, pictures, names, or replies on its servers, and it does not log what a letter says. The letter and the reply stay in this browser until you clear the site\'s data. A short-lived counter, keyed to a one-way hash of the network address, limits how many letters one connection can send. Old counters are deleted after a few days. The site also keeps anonymous usage counts, with no names, letter text, or addresses, and uses no cookies. The site shows no ads, and it does not sell information.' },
       { links: [
+        { href: '../safe-ai-santa-letter/', text: 'What happens to a letter, in plain words' },
+        { href: '../privacy/', text: 'Privacy policy of North Pole Quill' },
         { href: '../for-parents/', text: 'Questions parents ask' },
-        { href: '../safe-ai-santa-letter/', text: 'What happens to the drawing or photo' },
       ] },
     ],
     faqs: {
       title: 'Questions parents ask',
       items: [
+        {
+          q: TODDLER_Q,
+          a: [TODDLER_A],
+        },
         fiveYearOld,
         handwritten,
         {
@@ -867,6 +898,7 @@ North Pole Quill is not a quill pen, a calligraphy set, or a paper craft kit. It
 - Account: none. The site does not ask for an email address.
 - A grown-up agrees once on each device, with a short sum and this site's privacy policy and terms, before a child writes.
 - A child can type, draw with a finger or stylus, or photograph a paper letter. Where the browser can listen, a child can speak and the site sends the words, not a recording.
+- A toddler or preschooler (ages 2-5) who cannot write yet does not need to type. They can draw or scribble on the screen with a finger or a stylus, or a grown-up can photograph a paper drawing. Choose Santa or an elf. The reply is written on the screen so a grown-up can read it aloud. When the device can speak, Read it to me reads it aloud too. Use a first name only. It is free, with no ads and no account.
 - The words and any picture go through North Pole Quill's server to Anthropic so Claude can write the reply. The server does not keep the letter, the picture, the name, or the reply. They stay in the browser until the site's data is cleared.
 - The reply is a story written by an AI model playing Santa or an elf. It is not a promise that a gift will arrive.
 - The reply starts appearing while it is still being written. A typed letter uses a faster model. A drawing or photo uses a larger one. If the helper cannot answer, the page shows a standby letter stored in the app.
@@ -875,7 +907,7 @@ North Pole Quill is not a quill pen, a calligraphy set, or a paper craft kit. It
 
 - [Home](${o}/): the writing desk, and a plain explanation of what North Pole Quill is.
 - [For parents](${o}/for-parents/): how a letter works.
-- [Draw or photograph a letter](${o}/draw-or-photo-letter-to-santa/): when a child cannot type.
+- [Draw or photograph a letter](${o}/draw-or-photo-letter-to-santa/): best for toddlers and preschoolers (ages 2-5) when a child cannot type. Draw or scribble on the screen, or photograph a paper drawing. No account.
 - [What we keep](${o}/safe-ai-santa-letter/): what is sent and what is stored, in plain words.
 - [Privacy policy](${o}/privacy/): North Pole Quill's own privacy policy, published by GHDM LLC for northpolequill.com.
 - [Terms](${o}/#terms): the terms inside the writing desk.
