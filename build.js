@@ -52,18 +52,21 @@ if (!fs.existsSync(path.join(stat, 'og.png'))) fs.writeFileSync(path.join(dist, 
 // Search engines: robots.txt allows the whole site. Terms stay in the app (#terms).
 // The guide pages, including this site's own privacy policy, are real HTML and are listed in the sitemap.
 const origin = site || 'https://northpolequill.com';
-const today = new Date().toISOString().slice(0, 10);
+// Bump lastmod only for URLs whose visible copy changed. Other URLs keep the previous date.
+const SITEMAP_LASTMOD = '2026-12-08';
+const SITEMAP_CHANGED = '2026-12-14';
+const changedSlugs = new Set(['', 'draw-or-photo-letter-to-santa']);
 fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nAllow: /for-parents/\nAllow: /draw-or-photo-letter-to-santa/\nAllow: /safe-ai-santa-letter/\nAllow: /best-letter-to-santa-websites/\nAllow: /privacy/\nAllow: /llms.txt\n\nSitemap: ${origin}/sitemap.xml\n`);
 fs.writeFileSync(path.join(dist, 'llms.txt'), llmsTxt(origin));
 const urls = [
-  { loc: origin + '/', changefreq: 'weekly', priority: '1.0' },
-  ...pages.map((p) => ({ loc: origin + '/' + p.slug + '/', changefreq: 'monthly', priority: '0.8' })),
+  { loc: origin + '/', changefreq: 'weekly', priority: '1.0', lastmod: changedSlugs.has('') ? SITEMAP_CHANGED : SITEMAP_LASTMOD },
+  ...pages.map((p) => ({ loc: origin + '/' + p.slug + '/', changefreq: 'monthly', priority: '0.8', lastmod: changedSlugs.has(p.slug) ? SITEMAP_CHANGED : SITEMAP_LASTMOD })),
 ];
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url>
     <loc>${u.loc}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${u.lastmod}</lastmod>
     <changefreq>${u.changefreq}</changefreq>
     <priority>${u.priority}</priority>
   </url>`).join('\n')}
@@ -112,7 +115,18 @@ const keyFile = fs.readdirSync(dist).find((name) => /^[a-f0-9]{32}\.txt$/.test(n
 if (!keyFile) throw new Error('IndexNow key file missing');
 const key = keyFile.slice(0, -4);
 if (fs.readFileSync(path.join(dist, keyFile), 'utf8') !== key) throw new Error('IndexNow key file does not contain its name');
-if (!fs.readFileSync(path.join(dist, 'llms.txt'), 'utf8').includes(DEFINITION)) throw new Error('llms.txt missing the definition');
+const llms = fs.readFileSync(path.join(dist, 'llms.txt'), 'utf8');
+if (!llms.includes(DEFINITION)) throw new Error('llms.txt missing the definition');
+if (!/toddlers/.test(llms) || !/preschoolers/.test(llms)) throw new Error('llms.txt missing toddlers and preschoolers');
+const drawPage = pages.find((p) => p.slug === 'draw-or-photo-letter-to-santa');
+if (!drawPage || !/toddlers/.test(drawPage.description) || !/preschoolers/.test(drawPage.description)) throw new Error('draw page description missing toddlers and preschoolers');
+if (!drawPage.lead || !drawPage.lead.some((b) => b.h2 === 'Best for toddlers and preschoolers (ages 2-5)')) throw new Error('toddler section missing');
+if (!drawPage.blocks.some((b) => b.h2 === 'How the AI reply works')) throw new Error('AI reply section missing');
+if (!HOME_FAQS.some((item) => item.q === "Can a toddler or preschooler who can't write yet use North Pole Quill?")) throw new Error('home toddler FAQ missing');
+const sitemap = fs.readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');
+if (!sitemap.includes('<loc>' + origin + '/</loc>\n    <lastmod>' + SITEMAP_CHANGED + '</lastmod>')) throw new Error('home lastmod not bumped');
+if (!sitemap.includes('<loc>' + origin + '/draw-or-photo-letter-to-santa/</loc>\n    <lastmod>' + SITEMAP_CHANGED + '</lastmod>')) throw new Error('draw page lastmod not bumped');
+if (!sitemap.includes('<loc>' + origin + '/privacy/</loc>\n    <lastmod>' + SITEMAP_LASTMOD + '</lastmod>')) throw new Error('unchanged sitemap lastmod drifted');
 if (!html.includes('northpolequill.com')) throw new Error('home privacy identity missing');
 // syntax check
 try { new Function(js); } catch (e) { console.error('JS SYNTAX ERROR:', e.message); process.exit(1); }
